@@ -16,6 +16,24 @@
         "quest": {
           ".read": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists()"
         },
+        "presence": {
+          "$uid": {
+            "$connection": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('members').child($uid).exists() && (!newData.exists() || root.child('rooms').child($room).child('meta/status').val() !== 'closed')",
+              ".validate": "newData.val() === true"
+            }
+          }
+        },
+        "activityResults": {
+          "$run": {
+            "completed": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('rooms').child($room).child('members').child($uid).exists() && root.child('rooms').child($room).child('meta/status').val() === 'playing' && root.child('rooms').child($room).child('quest/activity/id').val() === 'crystals' && root.child('rooms').child($room).child('quest/activity/run').val() === $run && root.child('rooms').child($room).child('quest/activity/status').val() === 'open' && root.child('rooms').child($room).child('quest/activity/deadline').val() > now",
+                ".validate": "newData.val() === true"
+              }
+            }
+          }
+        },
         "members": {
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",

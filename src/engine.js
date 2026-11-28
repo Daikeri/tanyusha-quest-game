@@ -17,7 +17,7 @@
  * | {type:'doors', highlight:'all'|'secret'|'hide'}
  * | {type:'station', name:string}
  * | {type:'participantWait'}
- * | {type:'activity', id:string, duration:number}
+ * | {type:'activity', id:string, duration:number, resultFlag?:string}
  * | {type:'key', nextStation:string, shortNextStation?:string}
  * | {type:'vote', id:string, duration:number, question:string, options:Record<Choice,string>, allowEarlyFinish?:boolean}
  * | {type:'branch', flag:string, targets:Record<string,string>}
@@ -204,7 +204,11 @@ export class SceneRunner {
         this.state.keys++;
         this.state.nextStation = this.state.total === 3 && command.shortNextStation ? command.shortNextStation : command.nextStation;
       }
-      await this.runtime.execute(command, signal, this.state);
+      const result = await this.runtime.execute(command, signal, this.state);
+      if (command.type === 'activity' && command.resultFlag) {
+        checkAbort(signal);
+        this.state.flags[command.resultFlag] = result;
+      }
     }
   }
 }

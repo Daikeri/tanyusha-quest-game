@@ -74,10 +74,12 @@
       </section>
       <section id="quest-doors" class="quest-doors" aria-label="Двери и ячейки для ключей" hidden></section>
       <section id="key-award" class="title-card" role="status" hidden>
-        <span class="award-icon" aria-hidden="true">⚿</span><h2>Ключ получен</h2><span id="award-progress"></span>
+        <span class="award-icon" aria-hidden="true">⚿</span><h2 id="award-title">Ключ получен</h2><span id="award-progress"></span>
+        <p id="award-unlock" hidden><span class="award-lock" aria-hidden="true"></span> Секретная дверь разблокирована</p>
       </section>
       <section id="station-task" class="vote-screen station-task" aria-labelledby="station-task-title" hidden>
         <h2 id="station-task-title"></h2><p id="station-task-description"></p>
+        <div id="station-task-symbols" hidden></div>
         <output id="station-task-timer" aria-label="Оставшееся время"></output>
         <div id="rehearsal-task" hidden></div>
         <button id="station-task-next" class="primary-button" hidden>Продолжить <kbd>ПРОБЕЛ</kbd></button>

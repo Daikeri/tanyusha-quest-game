@@ -34,15 +34,22 @@
 .quest-doors[data-highlight=all] .quest-slot:not(.secret){animation:door-glow .65s ease both;animation-delay:calc(var(--door-index)*.16s)}
 .quest-doors[data-highlight=secret] .secret{animation:door-glow .85s ease;color:var(--orange)}
 .award-icon{display:grid;place-items:center;width:clamp(64px,16cqw,160px);aspect-ratio:1;border:2px solid #efb07884;border-radius:50%;font-size:clamp(2.6rem,10cqw,7rem);color:var(--orange);background:#2c213e;box-shadow:0 0 42px #efb0784d;animation:award-in .55s ease-out both}
+#award-unlock{margin:12px 0 0;color:#b5e7c4;text-align:center;animation:award-in .55s .5s ease-out both}
+.award-lock{display:inline-block;position:relative;width:14px;height:10px;border:2px solid currentColor;border-radius:2px;margin-inline-end:4px}
+.award-lock::before{content:'';position:absolute;bottom:100%;left:0;width:7px;height:7px;border:2px solid currentColor;border-bottom:0;border-radius:6px 6px 0 0;transform:translate(3px,-2px) rotate(22deg);transform-origin:100% 100%;animation:unlock .4s .85s ease-out backwards}
+@keyframes unlock{from{transform:none}}
 @keyframes door-glow{50%{filter:brightness(1.8) drop-shadow(0 0 10px #c4afff)}}
 @keyframes award-in{from{opacity:0;transform:scale(.58) translateY(18px)}to{opacity:1;transform:scale(1) translateY(0)}}
 .station-task{justify-content:safe center;gap:8px}
 .station-task:has(#rehearsal-task:not([hidden])){justify-content:flex-start}
 .station-task:has(#rehearsal-task:not([hidden])) h2{font-size:clamp(1.4rem,4cqw,2.6rem);margin:6px 0 0}
 .station-task>p{margin:0}
+#station-task-symbols{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(5px,1.3cqw,16px);margin:8px 0;color:var(--muted)}
+#station-task-symbols>div{display:grid;justify-items:center;min-width:0;padding:clamp(5px,1.4cqw,18px);border:1px solid var(--border);border-radius:5px;background:#28263d;font-size:clamp(.65rem,1.5cqw,1.2rem)}
+#station-task-symbols span{color:var(--orange);font-size:clamp(1.3rem,5cqw,3.4rem);line-height:1.08}
 #station-task-timer,#participant-task-timer{font-variant-numeric:tabular-nums;font-size:clamp(1.25rem,4cqw,3rem);color:var(--accent)}
 #rehearsal-task{width:min(100%,540px);text-align:left}
-@media(prefers-reduced-motion:reduce){.quest-slot,.award-icon{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.quest-slot,.award-icon,#award-unlock,.award-lock::before{animation:none!important}}
 #vote-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0;min-width:0;max-width:100%}
 #vote-controls button[aria-pressed=true]{border-color:var(--accent);background:#b89af71a}
 #vote-options{display:grid;gap:5px;list-style:none;padding:0;margin:10px 0 0;width:min(100%,42rem);font-size:clamp(.75rem,1.5cqw,1rem)}

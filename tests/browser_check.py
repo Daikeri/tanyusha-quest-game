@@ -4,7 +4,8 @@ Screenshots are saved to ignored .artifacts/. No production dependencies.
 """
 from pathlib import Path
 import json
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
+from activity_checks import collect_crystals, place_city_object, restore_mission
 
 BASE = 'http://127.0.0.1:8000'
 ARTIFACTS = Path(__file__).resolve().parents[1] / '.artifacts'
@@ -115,10 +116,41 @@ with sync_playwright() as p:
     assert 'поговорить с ним' in page.locator('[data-choice="accept"]').inner_text()
     page.locator('[data-choice="accept"]').click()
     page.locator('#vote-next').click()
+    advance_to(page, '.mission-editor')
+    page.evaluate('window.testClockSpeed = 1')
+    restore_mission(page)
+    expect(page.locator('.mission-editor legend')).to_have_text('Система восстановлена')
+    page.evaluate('window.testClockSpeed = 60')
+    page.locator('#station-task-next').click(timeout=8000)
+    advance_to(page, '.crystal-editor')
+    assert page.locator('#key-count').inner_text() == '4'
+    page.evaluate('window.testClockSpeed = 1')
+    collect_crystals(page)
+    expect(page.locator('.crystal-progress')).to_have_text('Кристаллы 5/5')
+    page.screenshot(path=str(ARTIFACTS/'12-crystals.png'))
+    page.evaluate('window.testClockSpeed = 60')
+    expect(page.locator('#station-task-description')).to_contain_text('Выполнили 1 из 1')
+    page.locator('#station-task-next').click()
+    advance_to(page, '.city-editor')
+    page.evaluate('window.testClockSpeed = 1')
+    assert page.locator('#key-count').inner_text() == '4'
+    for index in range(5):
+        place_city_object(page, index, index)
+    place_city_object(page, 4, 2)
+    expect(page.locator('[data-lot="2"]')).to_have_attribute('aria-label', '3. Проектный центр')
+    expect(page.locator('[data-lot="4"]')).to_have_attribute('aria-label', '5. Творческая студия')
+    page.locator('.city-route-toggle').click()
+    for index in [3, 1, 2]:
+        page.locator(f'[data-lot="{index}"]').click()
+    assert page.locator('.city-route-lines span').count() == 2
+    page.evaluate('window.testClockSpeed = 60')
+    expect(page.locator('.city-lot').first).to_be_disabled()
+    expect(page.locator('.city-grid')).to_be_visible()
+    page.locator('#station-task-next').click(timeout=8000)
     advance_to(page, '#ending')
-    assert page.locator('#chapter-index').inner_text() == '11'
-    assert page.locator('#key-count').inner_text() == '3'
-    print('Full route, all activities, cipher hints and solution, support branch A: passed', flush=True)
+    assert page.locator('#chapter-index').inner_text() == '14'
+    assert page.locator('#key-count').inner_text() == '5'
+    print('Full route, all activities, collective success, route drawing and five keys: passed', flush=True)
     page.locator('#replay').click()
     page.locator('#quest-mode').select_option('3')
     page.locator('#start').click()
@@ -148,9 +180,17 @@ with sync_playwright() as p:
     assert page.locator('#chapter-index').inner_text() == '10'
     page.wait_for_timeout(170)
     assert 'сам вернётся' in page.locator('#dialogue-text').inner_text()
+    advance_to(page, '.mission-editor')
+    page.locator('#station-task-next').click(timeout=8000)
+    advance_to(page, '.crystal-editor')
+    assert page.locator('#key-count').inner_text() == '2'
+    expect(page.locator('#station-task-description')).to_contain_text('Порог 75% не достигнут')
+    page.locator('#station-task-next').click()
+    advance_to(page, '.city-editor')
+    page.locator('#station-task-next').click(timeout=8000)
     advance_to(page, '#ending')
-    assert page.locator('#chapter-index').inner_text() == '11'
-    assert page.locator('#key-count').inner_text() == '1'
+    assert page.locator('#chapter-index').inner_text() == '14'
+    assert page.locator('#key-count').inner_text() == '3'
     assert page.locator('#key-total').inner_text() == '/ 3'
     print('Short route, zero-selection wait, full chat, support branch B and convergence: passed', flush=True)
     # Replay returns from the ending to the start screen.

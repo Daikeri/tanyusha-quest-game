@@ -70,6 +70,48 @@
 .cipher-words button{min-height:44px;padding:7px 10px}
 .cipher-selected{padding:8px;background:#171a29;border:1px dashed var(--border);border-radius:5px}
 .cipher-hint{color:#f0d1a3;margin-bottom:0}
+.mission-channels,.mission-arrows{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.mission-arrows{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mission-channels button,.mission-arrows button,.mission-arrows span{min-height:44px;display:grid;place-items:center;font-size:1.2rem}
+.mission-arrows span{background:#161a2b;border-radius:5px;color:#cdb8f7}
+.mission-arrows .matched,.mission-channels button[aria-pressed=true]{border-color:#8bccab;background:#283e38;color:#b5e7c4}
+.mission-module h4{margin:10px 0 5px;font-size:.85rem;color:var(--muted)}
+.mission-progress,.crystal-progress,.city-progress{display:block;margin-top:8px;color:#b5e7c4;font-variant-numeric:tabular-nums}
+.mission-role{min-inline-size:0;margin:8px 0;padding:6px 8px;border:1px solid var(--border);border-radius:5px;font-size:.8rem}
+.mission-role legend{font-weight:500;color:var(--text);padding:0 4px}
+.mission-role div{display:flex;flex-wrap:wrap;gap:4px 10px}
+.mission-role label{display:flex;align-items:center;min-height:35px;gap:2px}
+.mission-role input{margin:0;accent-color:var(--accent)}
+.mission-check{margin-top:6px}
+.crystal-editor{text-align:center}
+.crystal-editor canvas{display:block;width:min(100%,368px);height:auto;margin:8px auto;border:1px solid var(--border);image-rendering:pixelated}
+.crystal-controls{display:flex;justify-content:center;gap:8px;margin:8px 0}
+.crystal-controls button{min-width:48px;min-height:44px;touch-action:none;user-select:none}
+.city-grid{position:relative;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:4%;width:min(100%,310px);aspect-ratio:1;margin:auto;background:#777982;border-radius:5px;overflow:hidden}
+.city-block{position:relative;display:grid;place-items:center;min-width:0;background:#474f5b;border:0;border-radius:1px;font:inherit;color:#e7dfee}
+.city-block::before{content:'';position:absolute;inset:21% 23%;background:repeating-linear-gradient(90deg,#9ba2ab80 0 15%,transparent 15% 28%),#626d75;border-top:5px solid #384551;border-bottom:9px solid #505963;box-shadow:4px 5px #222b38a0}
+.city-lot{cursor:pointer}
+.city-lot:disabled{opacity:1}
+.city-lot span{z-index:1;display:grid;place-items:center;width:52%;aspect-ratio:1;border:1px dashed #c4afffbb;border-radius:50%;background:#242838;font-size:1.35rem}
+.city-lot.occupied{background:color-mix(in srgb,var(--place-color) 36%,#26344d)}
+.city-lot.occupied::before{background:repeating-linear-gradient(90deg,#fff2ba 0 16%,transparent 16% 30%),var(--place-color)}
+.city-lot.occupied span{color:#171b2b;background:var(--place-color);border-style:solid}
+.city-lot[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent)}
+.city-lot:focus-visible{outline:2px solid white;outline-offset:-3px}
+.city-lot sup{position:absolute;z-index:3;inset:4px 4px auto auto;min-width:1.25rem;min-height:1.25rem;border-radius:50%;background:#edc484;color:#171b2b;font-weight:700;display:grid;place-items:center}
+.city-lot sup:empty{display:none}
+.city-route-lines{position:absolute;inset:0;pointer-events:none;z-index:2}
+.city-route-lines span{position:absolute;height:2px;border-top:2px dashed #f6db9f;transform-origin:left center}
+.city-places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.city-places button,.city-route-toggle{min-height:44px;padding:5px;font-size:.76rem}
+.city-places button{border-color:#62647d}
+.city-places button span{color:var(--place-color)}
+.city-places .placed{background:color-mix(in srgb,var(--place-color) 13%,#24283c)}
+.city-places [aria-pressed=true]{border-color:var(--place-color);background:color-mix(in srgb,var(--place-color) 27%,#24283c)}
+.city-route-toggle{margin-top:6px;padding-inline:9px}
+@container(min-width:540px){
+  #rehearsal-task .city-editor-layout{display:grid;grid-template-columns:minmax(0,235px) 1fr;align-items:start;gap:12px}
+}
 @media(min-width:430px){
   .video-frames{grid-template-columns:repeat(3,minmax(0,1fr))}
   .video-timeline{grid-template-columns:repeat(4,minmax(0,1fr))}

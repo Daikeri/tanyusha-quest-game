@@ -24,7 +24,19 @@ export class AudioManager {
   }
   effect(id){(sounds[id]||[]).forEach((note,i)=>this.tone(note,.25,i*.11,'sine'));}
   play(id){this.track=id;this.beat=0;this.elapsed=0;this.stopNotes();}
-  tick(delta){if(this.paused)return;const notes=music[this.track]||[];if(!notes.length)return;this.elapsed+=delta;if(this.elapsed>=520){this.elapsed%=520;const note=notes[this.beat++%notes.length];this.tone(note,.45);if(this.beat%4===1)this.tone(note/2,1.7,0,'sine');}}
+  tick(delta){
+    if(this.paused)return;
+    const notes=music[this.track]||[];
+    if(!notes.length)return;
+    const interval=this.track==='mission'?310:520;
+    this.elapsed+=delta;
+    if(this.elapsed>=interval){
+      this.elapsed%=interval;
+      const note=notes[this.beat++%notes.length];
+      this.tone(note,interval/1000*.86);
+      if(this.beat%4===1)this.tone(note/2,interval/1000*3.3,0,'sine');
+    }
+  }
   stopNotes(){for(const note of this.notes){try{note.stop();}catch{ /* Already ended. */ }}this.notes.clear();}
   reset(){this.stopNotes();this.track='silence';this.ducked=false;this.paused=false;this.updateGain();}
 }

@@ -10,6 +10,7 @@ import json
 import urllib.request
 from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
+from activity_checks import collect_crystals, place_city_object, restore_mission
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'http://127.0.0.1:8000'
@@ -328,11 +329,103 @@ with sync_playwright() as p:
     expect(host.locator('#vote-hint')).to_contain_text('Выбрано: Б')
     assert admin(f'rooms/{room}/polls/{support_poll}/result/choice') == 'decline'
     host.locator('#vote-next').click()
+    expect(host.locator('#vote')).to_be_hidden()
+    host.evaluate('window.testSession.offset = window.originalOffset')
+    advance_to(host, '.station-task:not([hidden])')
+    assert admin(f'rooms/{room}/quest/activity/remaining') == 60000
+    mission_deadline = admin(f'rooms/{room}/quest/activity/deadline')
+    restore_mission(a, reload=True)
+    expect(a.locator('#participant-title')).to_have_text('Система восстановлена')
+    expect(b.locator('.mission-editor legend')).to_have_text('Модуль 1/3')
+    assert admin(f'rooms/{room}/quest/activity/deadline') == mission_deadline
+    host.evaluate('window.testSession.offset += 65000')
+    host.locator('#station-task-next').click()
+    expect(host.locator('#station-task')).to_be_hidden()
+    host.evaluate('window.testSession.offset = window.originalOffset')
+
+    guest_context = browser.new_context(viewport={'width': 360, 'height': 800})
+    instrument(guest_context, 'participant-late')
+    late = guest_context.new_page()
+    late.goto(f'{BASE}/join.html?room={room}')
+    expect(late.locator('#participant-title')).to_have_text('Вы в игре')
+    assert admin(f'rooms/{room}/presence/participant-late')
+    late.close()
+    for _ in range(40):
+        if admin(f'rooms/{room}/presence/participant-late') is None:
+            break
+        host.wait_for_timeout(100)
+    assert admin(f'rooms/{room}/presence/participant-late') is None
+    advance_to(host, '.station-task:not([hidden])')
+    expect(a.locator('.crystal-editor')).to_be_visible()
+    run = admin(f'rooms/{room}/quest/activity/run')
+    results = f'rooms/{room}/activityResults/{run}'
+    assert run and admin(f'{results}/eligible') == {'participant-a': True, 'participant-b': True}
+    late = guest_context.new_page()
+    late.on('pageerror', lambda error: errors.append(str(error)))
+    late.goto(f'{BASE}/join.html?room={room}')
+    expect(late.locator('.crystal-editor')).to_be_visible()
+    assert admin(f'{results}/eligible') == {'participant-a': True, 'participant-b': True}
+    completions = f'{results}/completed'
+    result_a = f'{completions}/participant-a'
+    result_b = f'{completions}/participant-b'
+    denied(b, result_a, True)
+    denied(b, f'{results}/eligible', read=True)
+    denied(a, result_a, False)
+    host.locator('#pause').click()
+    expect(a.locator('#participant-task-timer')).to_have_text('Пауза')
+    denied(a, result_a, True)
+    host.locator('#resume').click()
+    expect(a.locator('[data-control="jump"]')).to_be_enabled()
+    collect_crystals(a)
+    expect(a.locator('#participant-title')).to_have_text('Кристаллы собраны')
+    for _ in range(40):
+        if admin(result_a) is True:
+            break
+        host.wait_for_timeout(100)
+    assert admin(result_a) is True
+    collect_crystals(b)
+    expect(b.locator('#participant-title')).to_have_text('Кристаллы собраны')
+    late.evaluate('run => window.testSession.submitActivityCompletion(run)', run)
+    for _ in range(40):
+        if admin(result_b) is True:
+            break
+        host.wait_for_timeout(100)
+    assert admin(result_b) is True
+    real_deadline = f'rooms/{room}/quest/activity/deadline'
+    admin(real_deadline, 'PUT', 1)
+    assert admin(f'rooms/{room}/quest/activity/status') == 'open'
+    denied(late, f'{completions}/participant-late', True)
+    host.evaluate('window.testSession.offset += 65000')
+    expect(host.locator('#station-task-description')).to_contain_text('Выполнили 2 из 2')
+    host.locator('#station-task-next').click()
+    expect(host.locator('#station-task')).to_be_hidden()
+    host.evaluate('window.testSession.offset = window.originalOffset')
+    advance_to(host, '.station-task:not([hidden])')
+    expect(a.locator('.city-editor')).to_be_visible()
+    for index in range(5):
+        place_city_object(a, index, 4 - index)
+    a.locator('.city-route-toggle').click()
+    a.locator('[data-lot="0"]').click()
+    a.locator('[data-lot="4"]').click()
+    place_city_object(b, 0, 0)
+    a.reload()
+    expect(a.locator('.city-progress')).to_have_text('Объекты 5/5')
+    expect(a.locator('.city-route-lines span')).to_have_count(1)
+    expect(b.locator('.city-progress')).to_have_text('Объекты 1/5')
+    host.evaluate('window.testSession.offset += 65000')
+    for phone in [a,b]:
+        expect(phone.locator('.city-grid')).to_be_visible()
+        expect(phone.locator('.city-lot').first).to_be_disabled()
+        expect(phone.locator('#participant-status')).to_contain_text('Карта сохранена')
+    host.locator('#station-task-next').click()
     advance_to(host, '#ending')
-    assert host.locator('#key-count').inner_text() == '3'
-    assert 'Спаси миссию' in host.locator('#ending-station').inner_text()
+    host.evaluate('window.testSession.offset = window.originalOffset')
+    assert host.locator('#key-count').inner_text() == '5'
+    assert 'Секретная дверь' in host.locator('#ending-station').inner_text()
+    expect(a.locator('#participant-progress')).to_have_text('5/5')
+    expect(a.locator('#participant-station')).to_have_text('Все ключи собраны')
     assert admin(f'rooms/{room}/activePoll') is None
-    print('New phone activities, two team keys, independent progress, support vote and scene 11 transition: passed', flush=True)
+    print('Three new phone activities, frozen roster, submissions, personal map and five keys: passed', flush=True)
     host.locator('#replay').click()
     host.locator('#start-screen #room-qr svg').wait_for()
     new_room = host.evaluate('window.testSession.room')

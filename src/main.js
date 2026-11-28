@@ -1,11 +1,11 @@
-import {GameClock,LocalVoting,SceneRunner,validateScenes} from './engine.js';
+import {checkAbort,GameClock,LocalVoting,SceneRunner,validateScenes} from './engine.js';
 import {resources} from './resources.js';
 import {scenes} from './scenes.js';
 import {World} from './world.js';
 import {AudioManager} from './audio.js';
 import {GameUI,$} from './ui.js';
 import {setupHostSession} from './host-session.js';
-import {activities,activityTime} from './activities.js';
+import {activities,activityTime,resourceResult} from './activities.js';
 
 const clock=new GameClock(),world=new World($('world'),clock),audio=new AudioManager(),ui=new GameUI(clock);
 let voting=new LocalVoting();
@@ -22,7 +22,7 @@ function changeVoting(next){
 function renderActivity(){
   if(!activeActivity)return;
   const {state,session,editor}=activeActivity;
-  const remaining=state.status==='paused'?state.remaining:state.deadline-(session?session.now():clock.time);
+  const remaining=state.status==='paused'||state.deadline===null?state.remaining:state.deadline-(session?session.now():clock.time);
   $('station-task-timer').textContent=activityTime(remaining);
   editor?.setEditable(!clock.paused&&remaining>0);
   return remaining;
@@ -30,12 +30,25 @@ function renderActivity(){
 
 async function runActivity(command,signal){
   const session=online.roomSession;
-  const {title,description,mount}=activities[command.id];
-  const state={id:command.id,status:'open',remaining:command.duration,deadline:(session?session.now():clock.time)+command.duration};
+  const {title,description,mount,symbols,showAfterDeadline}=activities[command.id];
+  const scored=!!command.resultFlag;
+  const state={id:command.id,status:'open',remaining:command.duration,
+    deadline:session&&scored?null:(session?session.now():clock.time)+command.duration};
   $('station-task-title').textContent=title;
   $('station-task-description').textContent=description;
+  const graphic=$('station-task-symbols');
+  graphic.replaceChildren(...(symbols||[]).map(([icon,label,color])=>{
+    const item=document.createElement('div');
+    const symbol=document.createElement('span');
+    symbol.setAttribute('aria-hidden','true');symbol.textContent=icon;
+    if(color)symbol.style.color=color;
+    item.append(symbol,label);
+    return item;
+  }));
+  graphic.hidden=!symbols||!session;
   $('station-task-next').hidden=true;
   $('station-task').hidden=false;
+  $('station-task').scrollTop=0;
   const rehearsal=$('rehearsal-task');
   rehearsal.hidden=!!session;
   const activity={state,session,editor:session?null:mount(rehearsal,{
@@ -46,19 +59,28 @@ async function runActivity(command,signal){
     renderActivity();
     if(session){
       // Pause requests queue behind publication so a fast pause cannot miss the new activity.
-      const publication=session.writeActivity(state);
+      const publication=scored?session.openScoredActivity(state).then(published=>{activity.state=published;}):session.writeActivity(state);
       activity.publication=publication;
       await publication;
       if(clock.paused)await pauseQueue;
     }
     while(renderActivity()>0||clock.paused)await clock.wait(100,signal);
     activity.finished=true;
-    if(session)await session.writeActivity({id:command.id,status:'finished'});
-    rehearsal.hidden=true;
-    $('station-task-description').textContent='Время вышло. Продолжим историю?';
+    activity.editor?.setEditable(false);
+    if(session)await session.writeActivity({...activity.state,status:'finished'});
+    checkAbort(signal);
+    const result=scored?resourceResult(session?await session.activityResults(activity.state.run):{
+      eligible:{rehearsal:true},completed:{rehearsal:activity.editor.complete},
+    }):null;
+    checkAbort(signal);
+    rehearsal.hidden=!!session||!showAfterDeadline;
+    $('station-task-description').textContent=result
+      ? `${result.success?'Ресурсы собраны.':'Порог 75% не достигнут.'} Выполнили ${result.count} из ${result.total}.`
+      : 'Время вышло. Продолжим историю?';
     $('station-task-next').hidden=false;
     await ui.waitForAdvance(signal);
     if(session)await session.writeActivity(null);
+    return result&&(result.success?'success':'incomplete');
   }finally{
     activity.editor?.destroy?.();
     activeActivity=null;
@@ -88,7 +110,7 @@ const runtime={
       case 'doors':ui.doors(c.highlight,state);break;
       case 'participantWait':await online.roomSession?.clearPoll();break;
       case 'station':await online.roomSession?.publishProgress(state);break;
-      case 'activity':await runActivity(c,signal);break;
+      case 'activity':return runActivity(c,signal);
       case 'key':
         await online.roomSession?.publishProgress(state);
         ui.progress(state);audio.effect('key');await ui.keyAward(state,signal);break;
@@ -173,7 +195,7 @@ $('fullscreen').addEventListener('click',async()=>{
 });
 document.addEventListener('fullscreenchange',()=>{$('fullscreen').setAttribute('aria-label',document.fullscreenElement?'Выйти из полного экрана':'Полный экран');});
 document.addEventListener('keydown',event=>{
-  if($('game-shell').hidden)return;
+  if($('game-shell').hidden||event.defaultPrevented)return;
   if(event.repeat||event.ctrlKey||event.metaKey||event.altKey)return;
   if(['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName)||event.target.isContentEditable)return;
   if(event.code==='Space'&&!event.target.closest('button,a')){

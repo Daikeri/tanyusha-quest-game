@@ -79,6 +79,35 @@ export class FirebaseSession extends EventTarget {
     const meta = (await this.d.get(this.d.ref(this.db, this.path('meta')))).val();
     if (!meta || meta.status === 'closed') throw new Error('Эта игра завершена или не существует. Получите новый QR у ведущего.');
     await this.d.runTransaction(this.d.ref(this.db, this.path(`members/${this.uid}`)), value => value ? undefined : {joinedAt: this.d.serverTimestamp()}, {applyLocally: false});
+    await this.trackPresence(room);
+  }
+  async trackPresence(room) {
+    if (this.presenceRoom === room) return;
+    this.stopPresence?.();
+    const parent = this.d.ref(this.db, `rooms/${room}/presence/${this.uid}`);
+    let generation = 0;
+    let entry;
+    const refresh = async () => {
+      const connection = ++generation;
+      if (!this.connected) return;
+      const ref = this.d.push(parent);
+      await this.d.onDisconnect(ref).remove();
+      if (connection !== generation) return;
+      await this.d.set(ref, true);
+      if (connection === generation) entry = ref;
+      else await this.d.remove(ref);
+    };
+    const onConnection = () => void refresh().catch(error => console.warn(networkMessage(error)));
+    this.addEventListener('connection', onConnection);
+    this.presenceRoom = room;
+    this.stopPresence = () => {
+      generation++;
+      this.removeEventListener('connection', onConnection);
+      if (entry && this.connected) void this.d.remove(entry).catch(() => {});
+      this.presenceRoom = null;
+    };
+    try { await refresh(); }
+    catch (error) { this.stopPresence(); throw error; }
   }
   async openPoll(command) {
     this.requireOnline();
@@ -138,6 +167,24 @@ export class FirebaseSession extends EventTarget {
   async writeActivity(activity) {
     this.requireOnline();
     await this.d.set(this.d.ref(this.db, this.path('quest/activity')), activity);
+  }
+  async openScoredActivity(state) {
+    this.requireOnline();
+    const room = this.d.ref(this.db, this.path());
+    const presence = (await this.d.get(this.d.child(room, 'presence'))).val() || {};
+    const eligible = Object.fromEntries(Object.keys(presence).map(uid => [uid, true]));
+    const run = this.d.push(this.d.child(room, 'activityResults')).key;
+    const activity = {...state, run, deadline:this.now() + state.remaining};
+    await this.d.update(room, {'quest/activity':activity, [`activityResults/${run}/eligible`]:eligible});
+    return activity;
+  }
+  async submitActivityCompletion(run) {
+    this.requireOnline();
+    await this.d.set(this.d.ref(this.db, this.path(`activityResults/${run}/completed/${this.uid}`)), true);
+  }
+  async activityResults(run) {
+    this.requireOnline();
+    return (await this.d.get(this.d.ref(this.db, this.path(`activityResults/${run}`)))).val() || {};
   }
   async pauseActivity(id, paused) {
     this.requireOnline();

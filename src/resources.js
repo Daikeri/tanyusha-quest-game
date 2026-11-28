@@ -25,12 +25,14 @@ export const locations = {
   volunteer:{name:'Ямолод · волонтёрский штаб',camera:{x:480,y:270,zoom:1}},
   art:{name:'Ямолод · творческая мастерская',camera:{x:480,y:270,zoom:1}},
   tech:{name:'Ямолод · технологическая мастерская',camera:{x:480,y:270,zoom:1}},
+  projects:{name:'Ямолод · проектная мастерская',camera:{x:480,y:270,zoom:1}},
 };
 export const poses = ['idle','sit','phone','pack','walk','computer','wave','tablet','notice','question','seated-tablet','shrug'];
-export const scenery = ['dispatch-ready','festival-ready','system-error'];
-export const sounds = {bell:[784,659,523],notification:[659,988],decision:[440,660,880],step:[110],secret:[370,554,740],key:[523,659,784,1047],alarm:[466,311]};
+export const scenery = ['dispatch-ready','festival-ready','system-error','system-ready','project-prototype','project-resources','project-draft','project-city'];
+export const sounds = {bell:[784,659,523],notification:[659,988],decision:[440,660,880],step:[110],secret:[370,554,740],key:[523,659,784,1047],alarm:[466,311],connection:[440,587,880]};
 export const music = {city:[196,247,294,370,330,294,247,220],classroom:[220,262,330,392,330,294,262,196],bedroom:[165,196,247,294,247,220,196,185],
   hall:[196,247,293,392,330,293,247,220],media:[220,262,330,392,440,392,330,262],clip:[262,330,392,523,440,392,330,294],
-  workshop:[196,233,294,349,330,294,233,262],support:[164,196,220,247,261,220,196,164],silence:[]};
+  workshop:[196,233,294,349,330,294,233,262],support:[164,196,220,247,261,220,196,164],
+  mission:[196,294,233,349,262,392,330,466],project:[196,247,294,392,440,330,294,247],silence:[]};
 export const attachments = {objects:'Камера, геймпад и карта'};
 export const resources = {characters,locations,poses,scenery,sounds,music,attachments,activities};

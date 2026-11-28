@@ -6,12 +6,22 @@ const $ = id => document.getElementById(id);
 const room = new URL(location.href).searchParams.get('room');
 let session, pollId, state, ownVote, pending = false, closed = false, failed = false;
 let offState, offVote, offMeta, offActive, timer;
-let offQuest, quest, editor, editorId;
+let offQuest, quest, editor, editorId, submission;
 let notice = '';
 
 function setText(id, value) {
   const node = $(id);
   if (node.textContent !== value) node.textContent = value;
+}
+
+function submitCompletion() {
+  const activity = quest?.activity;
+  if (closed || failed || !activity?.run || activity.status !== 'open' || !session.connected || activity.deadline <= session.now()) return;
+  if (submission?.run === activity.run && (submission.pending || submission.sent)) return;
+  const attempt = submission = {run: activity.run, pending: true, sent: false};
+  session.submitActivityCompletion(attempt.run).then(() => { attempt.sent = true; }, () => {
+    // The next render retries while the run is open, for example after a pause or reconnect.
+  }).finally(() => { attempt.pending = false; });
 }
 
 function renderQuest() {
@@ -28,26 +38,30 @@ function renderQuest() {
   $('participant-quest').hidden = !quest?.total || !section.hidden;
   if (quest?.total) {
     setText('participant-progress', `${quest.keys}/${quest.total}`);
-    setText('participant-station', quest.nextStation ? `Следующая станция — «${quest.nextStation}»` : '');
+    setText('participant-station', quest.keys === quest.total ? 'Все ключи собраны'
+      : quest.nextStation ? `Следующая станция — «${quest.nextStation}»` : '');
   }
   if (section.hidden) return false;
 
   const remaining = activity.status === 'paused' ? activity.remaining
     : activity.status === 'open' ? Math.max(0, activity.deadline - session.now()) : 0;
   const expired = activity.status === 'finished' || (activity.status === 'open' && remaining === 0);
-  if (editorId !== activity.id) {
+  const instance = activity.run || activity.id;
+  if (editorId !== instance) {
     editor?.destroy?.();
-    editorId = activity.id;
+    editorId = instance;
     editor = details.mount($('participant-editor'), {
-      storageKey: `yamolod:${room}:${activity.id}`,
+      storageKey: `yamolod:${room}:${instance}`,
+      onComplete: submitCompletion,
       canEdit: () => {
         const current = quest?.activity;
-        return !closed && !failed && session.connected && current?.id === activity.id
+        return !closed && !failed && session.connected && (current?.run || current?.id) === instance
           && current.status === 'open' && current.deadline > session.now();
       },
     });
   }
   if (editor?.complete) {
+    submitCompletion();
     editor.setEditable(false);
     section.hidden = true;
     $('participant-quest').hidden = !quest?.total;
@@ -58,8 +72,9 @@ function renderQuest() {
   editor?.setEditable(activity.status === 'open' && !expired && session.connected);
   setText('participant-title', details.title);
   setText('participant-task-timer', activity.status === 'paused' ? 'Пауза' : activityTime(remaining));
-  $('participant-editor').hidden = expired;
-  setText('participant-status', expired ? 'Время вышло. Смотрите продолжение на общем экране.'
+  $('participant-editor').hidden = expired && !details.showAfterDeadline;
+  setText('participant-status', expired ? (details.showAfterDeadline ? 'Карта сохранена. Смотрите продолжение на общем экране.'
+    : 'Время вышло. Смотрите продолжение на общем экране.')
     : activity.status === 'paused' ? 'Ведущий поставил игру на паузу.' : '');
   return true;
 }

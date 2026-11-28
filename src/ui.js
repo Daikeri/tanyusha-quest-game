@@ -119,8 +119,11 @@ export class GameUI {
   }
   async keyAward({keys,total},signal){
     $('award-progress').textContent=`${keys}/${total}`;
+    const unlocked=keys===total;
+    $('award-title').textContent=unlocked?'Все ключи собраны':'Ключ получен';
+    $('award-unlock').hidden=!unlocked;
     $('key-award').hidden=false;
-    try{await this.clock.wait(1600,signal);}finally{$('key-award').hidden=true;}
+    try{await this.clock.wait(unlocked?2250:1600,signal);}finally{$('key-award').hidden=true;}
   }
   end(nextStation){
     $('ending-station').textContent=`Следующая сцена — «${nextStation}».`;

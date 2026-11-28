@@ -2,6 +2,8 @@ import {GameClock,LocalVoting,SceneRunner,validateScenes} from '../src/engine.js
 import {scenes} from '../src/scenes.js';
 import {resources} from '../src/resources.js';
 import {mountSnake} from '../src/snake.js';
+import {resourceResult} from '../src/activities.js';
+import {mountCrystals} from '../src/crystals.js';
 
 const assert=(value,message='Условие не выполнено')=>{if(!value)throw new Error(message);};
 const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
@@ -59,21 +61,64 @@ test('Перезапуск не допускает события прежней
 });
 for(const [choice,total] of [['accept',5],['decline',3]])test(`Маршрут на ${total} ключей проходит обе сюжетные развилки`,async()=>{
   const visited=[],commands=[],errors=[];
-  const runner=new SceneRunner(scenes,{sceneChanged(scene){visited.push(scene.id);},error(e){errors.push(e);},async execute(c){commands.push(c);if(c.type==='vote')return choice;}});
+  const runner=new SceneRunner(scenes,{sceneChanged(scene){visited.push(scene.id);},error(e){errors.push(e);},async execute(c){
+    commands.push(c);
+    if(c.type==='vote')return choice;
+    if(c.resultFlag)return choice==='accept'?'success':'incomplete';
+  }});
   await runner.start('scene00',total);assert(!errors.length);
   const expected = choice==='accept'
-    ? 'scene00,scene01,scene02,scene03a,scene04,scene05,scene06,scene07,scene08,scene09,scene10a,scene11'
-    : 'scene00,scene01,scene02,scene03b,scene04,scene05,scene06,scene09,scene10b,scene10a,scene11';
+    ? 'scene00,scene01,scene02,scene03a,scene04,scene05,scene06,scene07,scene08,scene09,scene10a,scene11,scene12,scene12ready,scene13,scene14'
+    : 'scene00,scene01,scene02,scene03b,scene04,scene05,scene06,scene09,scene10b,scene10a,scene11,scene12,scene12draft,scene13,scene14';
   assert(visited.join()===expected);
   const selected=choice==='accept'?'Ладно, пошли.':'Не, Сонь, давай без меня.';
   assert(commands.filter(c=>c.type==='dialogue'&&c.text.startsWith(selected)).length===1);
   const activities=commands.filter(c=>c.type==='activity').map(c=>`${c.id}:${c.duration}`);
-  assert(activities.join()=== (total===5?'viral-video:90000,snake:60000,ciphers:90000':'viral-video:90000'));
-  assert(runner.state.keys===(total===5?3:1)&&runner.state.total===total);
+  const route=total===5?'viral-video:90000,snake:60000,ciphers:90000':'viral-video:90000';
+  assert(activities.join()===`${route},mission:60000,crystals:60000,city-map:60000`);
+  assert(runner.state.keys===total&&runner.state.total===total);
+  assert(commands.filter(c=>c.type==='key').slice(-2).map(c=>c.nextStation).join()=== 'Проект: запуск,Секретная дверь');
   assert(commands.find(c=>c.id==='support')?.duration===30000);
   assert(runner.state.flags.invitation===choice&&runner.state.flags.support===choice);
-  assert(runner.state.nextStation==='Спаси миссию'&&commands.at(-1).type==='end');
+  assert(runner.state.nextStation==='Секретная дверь'&&commands.at(-1).type==='end');
   if(choice==='decline')assert(commands.find(c=>c.type==='chat').messages.length===6);
+});
+
+test('Коллективный сбор считает только стартовый состав и принимает ровно 75%',()=>{
+  const eligible={a:true,b:true,c:true,d:true};
+  assert(!resourceResult().success);
+  assert(!resourceResult({eligible,completed:{a:true,b:true,late:true}}).success);
+  const result=resourceResult({eligible,completed:{a:true,b:true,c:true,late:true}});
+  assert(result.success&&result.count===3&&result.total===4);
+});
+
+test('Платформер позволяет допрыгнуть до всех кристаллов и замораживает ход на паузе',()=>{
+  const {requestAnimationFrame,cancelAnimationFrame}=window;
+  const root=document.createElement('div');
+  let callback, time=0, wins=0, editable=true;
+  window.requestAnimationFrame=next=>{callback=next;return 1;};
+  window.cancelAnimationFrame=()=>{callback=null;};
+  const game=mountCrystals(root,{canEdit:()=>editable,onComplete:()=>wins++});
+  const canvas=root.querySelector('canvas');
+  const key=(type,code)=>canvas.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true,cancelable:true}));
+  const tick=count=>{for(let i=0;i<count&&callback;i++){const next=callback;callback=null;next(time+=1000/60);}};
+  const right=count=>{key('keydown','ArrowRight');tick(count);key('keyup','ArrowRight');};
+  const jump=()=>key('keydown','Space');
+  const progress=()=>root.querySelector('output').textContent;
+  try {
+    game.setEditable(true);right(22);
+    assert(progress().endsWith('1/5'),progress());
+    editable=false;game.setEditable(false);right(45);
+    assert(!callback && progress().endsWith('1/5'));
+    editable=true;game.setEditable(true);
+    jump();right(19);tick(21);
+    jump();right(47);tick(15);
+    jump();right(42);tick(15);
+    right(25);tick(24);
+    assert(game.complete&&wins===1&&!callback,progress());
+  } finally {
+    game.destroy();window.requestAnimationFrame=requestAnimationFrame;window.cancelAnimationFrame=cancelAnimationFrame;
+  }
 });
 
 test('Змейка обнуляет сбор при столкновении, останавливается на паузе и после третьего предмета',()=>{

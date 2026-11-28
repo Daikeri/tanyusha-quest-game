@@ -1,4 +1,6 @@
 import { characters, locations } from './resources.js';
+import {cityLots, cityPlaces} from './city-map.js';
+import {crystalColors} from './crystals.js';
 
 const lerp = (a,b,t) => a+(b-a)*t;
 const R = (ctx,color,x,y,w,h) => {ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
@@ -119,6 +121,7 @@ export class World {
     if(this.location==='volunteer'){this.drawVolunteer();this.drawActors();}
     if(this.location==='art'){this.drawArt();this.drawActors();}
     if(this.location==='tech'){this.drawTech();this.drawActors();}
+    if(this.location==='projects'){this.drawProject();this.drawActors();}
     if(this.location==='city'||this.location==='street')this.drawActors();
     ctx.restore();
   }
@@ -303,9 +306,12 @@ export class World {
   monitor(x,y,kind) {
     const c=this.ctx;
     R(c,'#32334a',x+24,y+35,8,7);R(c,'#32334a',x+14,y+41,29,4);
-    R(c,'#25273b',x,y,58,37);R(c,kind==='error'?'#763550':'#43637a',x+4,y+4,50,29);
+    R(c,'#25273b',x,y,58,37);R(c,kind==='error'?'#763550':kind==='ready'?'#326753':'#43637a',x+4,y+4,50,29);
     if(kind==='error'){
       label(c,'404',x+29,y+25,18,'#ffb7c1','center');return;
+    }
+    if(kind==='ready'){
+      label(c,'СВЯЗЬ',x+29,y+23,12,'#b4f2ce','center');return;
     }
     R(c,'#98bac1',x+8,y+8,42,3);R(c,'#c59bbd',x+9,y+26,23,3);
     R(c,kind==='design'?'#baa1d2':'#a2cfb0',x+34,y+14,12,13);R(c,'#e1b482',x+31,y+19,8,7);
@@ -314,10 +320,15 @@ export class World {
     const c=this.ctx;
     this.room('#515e76','#686d82',1260);
     label(c,'ТЕХНОЛОГИЧЕСКАЯ МАСТЕРСКАЯ',476,70,22,'#dce3f3','center');
+    const system=this.scenery==='system-error'?'error':this.scenery==='system-ready'?'ready':'prototype';
     for(const x of [110,511,675]){
       this.desk(x,137);
-      this.monitor(x+9,98,x===511&&this.scenery==='system-error'?'error':'prototype');
+      this.monitor(x+9,98,x===511?system:'prototype');
       R(c,'#292e43',x+79,148,26,13);R(c,'#7096a3',x+82,150,20,8);
+    }
+    if(system==='error'&&(this.reducedMotion||this.time%1600<960)){
+      R(c,'#7d2c46',538,75,21,19);R(c,'#e7818a',542,73,13,2);
+      label(c,'!',548,90,17,'#ffe8c8','center');
     }
     this.desk(253,165);
     R(c,'#343853',271,96,76,77);R(c,'#7489a3',278,102,62,63);
@@ -333,6 +344,78 @@ export class World {
     R(c,'#63587d',1049,218,2,24);R(c,'#63587d',1098,218,2,24);
     R(c,'#323448',1105,228,23,10);R(c,'#53708d',1107,229,18,7);
     this.plant(1192,235);
+  }
+  drawProject() {
+    const c=this.ctx;
+    this.room('#655d78','#777183');
+    R(c,'#3b354f',58,93,58,82);R(c,'#9884a3',63,99,48,75);R(c,'#efd0a2',96,139,5,4);
+    for(const x of [143,210,754,821]){
+      R(c,'#4c415d',x,55,58,68);R(c,'#e5cbb9',x+4,59,50,60);
+      R(c,'#8e90af',x+8,63,42,38);R(c,'#778b83',x+8,87,42,14);
+      R(c,'#ddbe88',x+13,78,9,13);R(c,'#bb96b2',x+28,72,16,19);
+      R(c,'#af8e8c',x+12,110,34,2);
+    }
+    for(const [side,x] of [139,742].entries()){
+      R(c,'#4e435c',x,137,110,56);R(c,'#b39693',x+4,141,102,48);
+      for(let i=0;i<6;i++){
+        const dx=x+10+i*15,dy=147+(i%2)*16;
+        R(c,['#edd19d','#a9cdc5','#d9b1ca'][(i+side)%3],dx,dy,11,13);
+        R(c,'#806c75',dx+2,dy+3,6,1);
+      }
+    }
+    this.desk(136,225);this.desk(735,230);this.desk(701,378);
+    this.plant(876,218);this.plant(118,300);
+    R(c,'#272b43',259,39,442,180);R(c,'#494364',265,45,430,168);
+    if(this.scenery?.startsWith('project-'))this.drawProjectScreen();
+    else label(c,'ПРОЕКТНАЯ МАСТЕРСКАЯ',480,125,23,'#e9dcef','center');
+    // The table holds a physical model of the same city.
+    R(c,'#4b435b',403,295,153,62);R(c,'#b18575',403,286,153,57);
+    R(c,'#d5aa88',403,280,153,55);R(c,'#7e9c87',418,287,122,40);
+    R(c,'#bfae99',418,305,122,5);R(c,'#bfae99',470,287,6,40);
+    for(const [x,y,h] of [[425,289,12],[451,311,13],[483,289,16],[525,311,10]]){
+      R(c,'#5b5669',x,y-h,12,h+6);R(c,'#b6b1ca',x,y-h,10,h);R(c,'#eee0c5',x+2,y-h+3,4,4);
+    }
+  }
+  drawProjectScreen() {
+    const c=this.ctx;
+    const live=this.scenery==='project-city';
+    const resources=this.scenery==='project-resources';
+    const time=this.reducedMotion?2000:this.time-this.sceneryStarted;
+    label(c,live?'ГОРОД ВОЗМОЖНОСТЕЙ':'КАРТА ГОРОДА',480,64,13,'#eee1ef','center');
+    R(c,live?'#c2ad94':'#71787f',279,76,402,130);
+    for(let i=0;i<9;i++){
+      const x=279+(i%3)*136,y=76+Math.floor(i/3)*45;
+      const index=cityLots.indexOf(i),place=cityPlaces[index];
+      const colored=live&&(!place||time>index*265);
+      R(c,colored?'#587c6c':'#505a63',x,y,130,39);
+      R(c,colored?'#41675c':'#414a54',x+10,y+8,10,10);
+      R(c,colored?'#41675c':'#414a54',x+112,y+22,9,11);
+      if(colored&&place){
+        R(c,place.color,x+13,y+17,32,17);
+        R(c,'#362f4a',x+10,y+14,38,5);
+        R(c,'#fff0c4',x+18,y+22,6,5);R(c,'#fff0c4',x+34,y+22,6,5);
+        label(c,place.icon,x+29,y+12,12,place.color,'center');
+        label(c,place.short,x+86,y+28,10,'#fff3db','center');
+      }else{
+        R(c,'#6f7782',x+28,y+13,20,15);R(c,'#828a95',x+25,y+11,26,4);
+        R(c,'#6c737d',x+82,y+20,18,12);
+        if(place&&this.scenery!=='project-prototype'&&(!resources||time>=index*150+460)){
+          label(c,'+',x+65,y+26,17,'#ded7eb','center');
+        }
+      }
+      if(resources&&place){
+        const delta=Math.max(0,Math.min(1,(time-index*150)/460));
+        const gemX=318+index*16;
+        if(delta<1)label(c,'◆',lerp(gemX,x+65,delta),lerp(64,y+26,delta),13,crystalColors[index],'center');
+        else label(c,'◆',gemX,64,10,crystalColors[index],'center');
+      }
+    }
+    if(live&&time>650){
+      const offset=this.reducedMotion?17:this.time/20;
+      for(const [i,id] of ['nikita','sonya','egor','lera'].entries()){
+        drawCharacter(c,id,287+(offset+i*103)%385,121+(i%2)*45,{scale:.28,pose:'walk',time:this.reducedMotion?0:this.time});
+      }
+    }
   }
   drawClassroom() {
     const c=this.ctx;R(c,'#20273b',-400,-400,1760,1300);
