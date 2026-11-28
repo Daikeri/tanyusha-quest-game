@@ -4,7 +4,9 @@
  * @typedef {{type:'dialogue', actor:string, text:string, shortText?:string, thought?:boolean, emotion?:string}
  * | {type:'move', actor:string, path:number[][], duration:number}
  * | {type:'pose', actor:string, pose:string}
+ * | {type:'face', actor:string, direction:1|-1}
  * | {type:'scenery', id:string}
+ * | {type:'secretDoor', action:'prepare'|'open'}
  * | {type:'location', id:string, actors:Record<string,{x:number,y:number,pose?:string,direction?:number}>}
  * | {type:'camera', x:number, y:number, zoom:number, duration:number}
  * | {type:'fade', to:number, duration:number}
@@ -12,6 +14,8 @@
  * | {type:'sound', id:string}
  * | {type:'music', id:string}
  * | {type:'title', kicker:string, text:string, duration:number}
+ * | {type:'notice', text:string, duration:number}
+ * | {type:'participantIntro', name:string, role:string}
  * | {type:'poster', visible:boolean}
  * | {type:'chat', messages:{from:string,text:string,attachment?:string}[]}
  * | {type:'doors', highlight:'all'|'secret'|'hide'}
@@ -23,7 +27,7 @@
  * | {type:'branch', flag:string, targets:Record<string,string>}
  * | {type:'goto', target:string, shortTarget?:string}
  * | {type:'parallel', commands:Command[]}
- * | {type:'end'}} Command
+ * | {type:'end', question:string}} Command
  */
 /** @typedef {{id:string, chapter:string, title:string, commands:Command[]}} Scene */
 
@@ -102,8 +106,8 @@ export class LocalVoting extends EventTarget {
   }
 }
 
-const TYPES = new Set(['dialogue','move','pose','scenery','location','camera','fade','wait','sound','music','title','poster','chat','doors','station','participantWait','activity','key','vote','branch','goto','parallel','end']);
-const BLOCKING = new Set(['dialogue','title','chat','doors','station','participantWait','activity','key','vote','branch','goto','location','end']);
+const TYPES = new Set(['dialogue','move','pose','face','scenery','secretDoor','location','camera','fade','wait','sound','music','title','notice','participantIntro','poster','chat','doors','station','participantWait','activity','key','vote','branch','goto','parallel','end']);
+const BLOCKING = new Set(['dialogue','title','notice','participantIntro','chat','doors','secretDoor','station','participantWait','activity','key','vote','branch','goto','location','end']);
 /** Validate references before starting, instead of breaking halfway through an event. */
 export function validateScenes(scenes, resources) {
   const problems = [];
@@ -118,7 +122,12 @@ export function validateScenes(scenes, resources) {
       for (const id of Object.keys(command.actors)) exists(resources.characters, id, 'Персонаж не найден');
     }
     if (command.type === 'pose' && !resources.poses.includes(command.pose)) problems.push(`Неизвестная поза: ${command.pose}`);
+    if (command.type === 'face' && ![-1,1].includes(command.direction)) problems.push('Некорректное направление персонажа');
     if (command.type === 'scenery' && !resources.scenery.includes(command.id)) problems.push(`Неизвестное состояние декораций: ${command.id}`);
+    if (command.type === 'secretDoor' && !['prepare','open'].includes(command.action)) problems.push('Неизвестное действие с секретной дверью');
+    if (command.type === 'notice' && (!command.text?.trim() || !(command.duration > 0))) problems.push('Некорректное уведомление');
+    if (command.type === 'participantIntro' && (!command.name?.trim() || !command.role?.trim())) problems.push('Не указано имя или должность участника');
+    if (command.type === 'end' && !command.question?.trim()) problems.push('Не задан финальный вопрос');
     if (command.type === 'sound') exists(resources.sounds, command.id, 'Звук не найден');
     if (command.type === 'music') exists(resources.music, command.id, 'Музыка не найдена');
     if (command.type === 'goto') {

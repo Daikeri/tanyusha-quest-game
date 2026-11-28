@@ -1,5 +1,7 @@
 import {sounds,music} from './resources.js';
 
+const beatIntervals={mission:310,ceremony:460,reflection:750};
+
 /** Quiet procedural audio. No network assets and no audio permission before Start. */
 export class AudioManager {
   constructor(){this.context=null;this.muted=false;this.paused=false;this.ducked=false;this.track='silence';this.notes=new Set();this.beat=0;this.elapsed=0;}
@@ -28,7 +30,7 @@ export class AudioManager {
     if(this.paused)return;
     const notes=music[this.track]||[];
     if(!notes.length)return;
-    const interval=this.track==='mission'?310:520;
+    const interval=beatIntervals[this.track]??520;
     this.elapsed+=delta;
     if(this.elapsed>=interval){
       this.elapsed%=interval;

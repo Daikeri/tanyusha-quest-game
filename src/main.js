@@ -19,6 +19,19 @@ function changeVoting(next){
   voting=next||new LocalVoting();voting.addEventListener('change',voteChanged);voteChanged();
 }
 
+async function unlockSecretDoor({keys,total},signal){
+  if(keys!==total)throw new Error('Для секретной двери нужны все ключи.');
+  for(let index=0;index<keys;index++){
+    await clock.wait(380,signal);
+    world.activateDoorKey();
+    audio.effect('key-slot');
+  }
+  await clock.wait(560,signal);
+  audio.effect('unlock');
+  await world.openDoor(1750,signal);
+  await clock.wait(900,signal);
+}
+
 function renderActivity(){
   if(!activeActivity)return;
   const {state,session,editor}=activeActivity;
@@ -98,13 +111,20 @@ const runtime={
       case 'dialogue':await ui.dialogue(state.total===3&&c.shortText?{...c,text:c.shortText}:c,signal);break;
       case 'move':await world.move(c.actor,c.path,c.duration,signal);break;
       case 'pose':world.setPose(c.actor,c.pose);break;
+      case 'face':world.face(c.actor,c.direction);break;
       case 'scenery':world.setScenery(c.id);break;
+      case 'secretDoor':
+        if(c.action==='prepare')world.prepareDoor(state.total);
+        else await unlockSecretDoor(state,signal);
+        break;
       case 'camera':await world.pan(c,signal);break;
       case 'fade':await ui.fade(c.to,c.duration,signal);break;
       case 'wait':await clock.wait(c.duration,signal);break;
       case 'sound':audio.effect(c.id);break;
       case 'music':audio.play(c.id);break;
       case 'title':await ui.title(c,signal);break;
+      case 'notice':await ui.notice(c,signal);break;
+      case 'participantIntro':await ui.participantIntro(c,signal);break;
       case 'poster':$('poster').hidden=!c.visible;break;
       case 'chat':await ui.chat(c.messages,signal);break;
       case 'doors':ui.doors(c.highlight,state);break;
@@ -124,7 +144,7 @@ const runtime={
           return result;
         }finally{$('vote').hidden=true;world.frozen=false;audio.duck(false);voting.cancel();}
       }
-      case 'end':$('pause').hidden=true;ui.end(state.nextStation);await online.close();online.refresh();break;
+      case 'end':$('pause').hidden=true;ui.end(c.question);await online.close();online.refresh();break;
       default:throw new Error(`Неизвестная команда: ${c.type}`);
     }
   },
@@ -180,6 +200,7 @@ $('quest-mode').addEventListener('change',updateMode);
 $('station-task-next').addEventListener('click',()=>ui.next());
 $('start').addEventListener('click',start);
 $('next-dialogue').addEventListener('click',()=>ui.next());$('next-chat').addEventListener('click',()=>ui.next());
+$('next-intro').addEventListener('click',()=>ui.next());
 $('pause').addEventListener('click',()=>{if(started)setPaused(!clock.paused);});$('resume').addEventListener('click',()=>setPaused(false));
 $('replay').addEventListener('click',reset);$('error-reload').addEventListener('click',reset);
 $('vote-next').addEventListener('click',()=>ui.next());

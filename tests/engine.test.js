@@ -13,7 +13,8 @@ const test=(name,fn)=>tests.push({name,fn});
 
 test('Ссылки и команды всех сцен корректны',()=>validateScenes(scenes,resources));
 test('Валидатор отклоняет неизвестные команды, ресурсы и параллельный диалог',()=>{
-  for(const command of [{type:'unknown'},{type:'goto',target:'missing'},{type:'sound',id:'missing'},{type:'parallel',commands:[{type:'dialogue',actor:'nikita',text:'Нет'}]}]){
+  for(const command of [{type:'unknown'},{type:'goto',target:'missing'},{type:'sound',id:'missing'},{type:'parallel',commands:[{type:'dialogue',actor:'nikita',text:'Нет'}]},
+    {type:'secretDoor',action:'unknown'},{type:'face',actor:'lera',direction:0},{type:'end',question:''}]){
     let failed=false;try{validateScenes({x:{id:'x',commands:[command]}},resources);}catch{failed=true;}assert(failed);
   }
 });
@@ -51,7 +52,7 @@ test('Отменённое голосование не меняет новое',
 });
 test('Параллельная группа ждёт все действия перед следующим шагом',async()=>{
   const clock=new GameClock(),events=[];
-  const runner=new SceneRunner({x:{id:'x',commands:[{type:'parallel',commands:[{type:'wait',duration:100},{type:'wait',duration:300}]},{type:'end'}]}},{sceneChanged(){},error(e){throw e;},async execute(c,s){if(c.type==='wait')await clock.wait(c.duration,s);events.push(c.type);}});
+  const runner=new SceneRunner({x:{id:'x',commands:[{type:'parallel',commands:[{type:'wait',duration:100},{type:'wait',duration:300}]},{type:'end',question:'Финал?'}]}},{sceneChanged(){},error(e){throw e;},async execute(c,s){if(c.type==='wait')await clock.wait(c.duration,s);events.push(c.type);}});
   const done=runner.start('x');clock.tick(100);await flush();assert(events.join()==='wait');clock.tick(200);await done;assert(events.join()==='wait,wait,end');
 });
 test('Перезапуск не допускает события прежней сцены',async()=>{
@@ -61,15 +62,16 @@ test('Перезапуск не допускает события прежней
 });
 for(const [choice,total] of [['accept',5],['decline',3]])test(`Маршрут на ${total} ключей проходит обе сюжетные развилки`,async()=>{
   const visited=[],commands=[],errors=[];
-  const runner=new SceneRunner(scenes,{sceneChanged(scene){visited.push(scene.id);},error(e){errors.push(e);},async execute(c){
+  const runner=new SceneRunner(scenes,{sceneChanged(scene){visited.push(scene.id);},error(e){errors.push(e);},async execute(c,signal,state){
     commands.push(c);
+    if(c.type==='secretDoor'&&c.action==='open')assert(state.keys===total);
     if(c.type==='vote')return choice;
     if(c.resultFlag)return choice==='accept'?'success':'incomplete';
   }});
   await runner.start('scene00',total);assert(!errors.length);
   const expected = choice==='accept'
-    ? 'scene00,scene01,scene02,scene03a,scene04,scene05,scene06,scene07,scene08,scene09,scene10a,scene11,scene12,scene12ready,scene13,scene14'
-    : 'scene00,scene01,scene02,scene03b,scene04,scene05,scene06,scene09,scene10b,scene10a,scene11,scene12,scene12draft,scene13,scene14';
+    ? 'scene00,scene01,scene02,scene03a,scene04,scene05,scene06,scene07,scene08,scene09,scene10a,scene11,scene12,scene12ready,scene13,scene14,scene15'
+    : 'scene00,scene01,scene02,scene03b,scene04,scene05,scene06,scene09,scene10b,scene10a,scene11,scene12,scene12draft,scene13,scene14,scene15';
   assert(visited.join()===expected);
   const selected=choice==='accept'?'Ладно, пошли.':'Не, Сонь, давай без меня.';
   assert(commands.filter(c=>c.type==='dialogue'&&c.text.startsWith(selected)).length===1);
@@ -81,6 +83,8 @@ for(const [choice,total] of [['accept',5],['decline',3]])test(`Маршрут н
   assert(commands.find(c=>c.id==='support')?.duration===30000);
   assert(runner.state.flags.invitation===choice&&runner.state.flags.support===choice);
   assert(runner.state.nextStation==='Секретная дверь'&&commands.at(-1).type==='end');
+  assert(commands.at(-1).question==='Что делает человека хорошим наставником?');
+  assert(scenes.scene15.commands.every((c,i)=>c.type!=='location'&&(c.type!=='fade'||i===scenes.scene15.commands.length-3)));
   if(choice==='decline')assert(commands.find(c=>c.type==='chat').messages.length===6);
 });
 

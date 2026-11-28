@@ -8,7 +8,7 @@ export class GameUI {
   next(){if(this.clock.paused||performance.now()-this.lastAdvance<120)return;this.lastAdvance=performance.now();this.advanceAction?.();}
   reset(){
     this.advanceAction=null;this.lastAdvance=-Infinity;this.fadeValue=0;
-    for(const id of ['dialogue','poster','chat','vote','ending','pause-overlay','error','title-card','location-tag','network-status','quest-doors','key-award','station-task'])$(id).hidden=true;
+    for(const id of ['dialogue','poster','chat','vote','ending','pause-overlay','error','title-card','location-tag','network-status','quest-doors','key-award','station-task','story-notice','participant-intro'])$(id).hidden=true;
     $('fade').style.opacity='0';
     $('chapter-index').textContent='00';$('chapter-name').textContent='ДО НАЧАЛА ИСТОРИИ';$('control-hint').textContent='Новая история ближе, чем кажется';
   }
@@ -40,6 +40,20 @@ export class GameUI {
   }
   async fade(to,duration,signal){const start=this.fadeValue;await this.clock.wait(duration,signal,p=>{this.fadeValue=start+(to-start)*p;$('fade').style.opacity=String(this.fadeValue);});}
   async title(command,signal){$('title-kicker').textContent=command.kicker;$('title-text').textContent=command.text;$('title-card').hidden=false;try{await this.clock.wait(command.duration,signal);}finally{$('title-card').hidden=true;}}
+  async notice({text,duration},signal){
+    const panel=$('story-notice');
+    panel.hidden=false;
+    panel.textContent=text;
+    try{await this.clock.wait(duration,signal);}finally{panel.hidden=true;panel.textContent='';}
+  }
+  async participantIntro({name,role},signal){
+    const panel=$('participant-intro');
+    $('intro-name').textContent=name;
+    $('intro-role').textContent=role;
+    panel.hidden=false;
+    $('next-intro').focus({preventScroll:true});
+    try{await this.waitForAdvance(signal);}finally{panel.hidden=true;}
+  }
   async chat(messages,signal){
     $('chat').hidden=false;$('chat-messages').replaceChildren();
     try{
@@ -125,9 +139,10 @@ export class GameUI {
     $('key-award').hidden=false;
     try{await this.clock.wait(unlocked?2250:1600,signal);}finally{$('key-award').hidden=true;}
   }
-  end(nextStation){
-    $('ending-station').textContent=`Следующая сцена — «${nextStation}».`;
+  end(question){
+    $('ending-question').textContent=question;
     $('ending').hidden=false;$('location-tag').hidden=true;$('control-hint').textContent='';
+    $('ending-question').focus({preventScroll:true});
   }
   error(error){$('error').hidden=false;$('error-message').textContent=error.message;console.error(error);}
 }

@@ -25,6 +25,73 @@ def advance_to(page, target, limit=180):
         page.wait_for_timeout(155)
     raise AssertionError(f'Did not reach {target}')
 
+
+def check_finale(page, total):
+    door = page.locator('#world')
+
+    def door_label(count):
+        status = ' Доступ открыт.' if count == total else ''
+        return f'Секретная дверь. Активировано ключей {count} из {total}.{status}'
+
+    advance_to(page, '#world[aria-label^="Секретная дверь."]')
+    expect(door).to_have_attribute('aria-label', door_label(0))
+    expect(page.locator('#chapter-index')).to_have_text('14')
+    door.evaluate("""canvas => {
+      const labels = [];
+      window.testDoorLabels = labels;
+      const observer = new MutationObserver(() => {
+        const label = canvas.getAttribute('aria-label');
+        if (label.startsWith('Секретная дверь.')) labels.push(label);
+        else observer.disconnect();
+      });
+      observer.observe(canvas, {attributeFilter:['aria-label']});
+    }""")
+    page.evaluate('window.testClockSpeed = 1')
+    advance_to(page, '#dialogue-text:text-is("Давайте проверим. Никита, вперёд!")')
+    page.locator('#next-dialogue').click()
+    page.wait_for_function('() => window.testDoorLabels.length > 0')
+    page.locator('#pause').click()
+    paused_label = door.get_attribute('aria-label')
+    page.wait_for_timeout(470)
+    expect(door).to_have_attribute('aria-label', paused_label)
+    page.locator('#pause').click()
+    expect(door).to_have_attribute('aria-label', door_label(total))
+    page.wait_for_function("""() => {
+      const pixels = document.querySelector('#world').getContext('2d').getImageData(409, 205, 1, 1).data;
+      return pixels[0] === 216 && pixels[1] === 163 && pixels[2] === 117;
+    }""")
+    labels = page.evaluate('window.testDoorLabels')
+    assert labels == [door_label(count) for count in range(1, total + 1)], labels
+    page.screenshot(path=str(ARTIFACTS/f'14-secret-door-{total}.png'))
+
+    page.evaluate('window.testClockSpeed = 60')
+    advance_to(page, '#dialogue-text:text-is("Пожалуй, ты прав.")')
+    page.evaluate('window.testClockSpeed = 1')
+    page.locator('#next-dialogue').click()
+    expect(page.locator('#story-notice')).to_have_text('У вас появился новый друг')
+    expect(door).to_have_attribute('aria-label', 'Ямолод · пространство за секретной дверью')
+    page.evaluate('window.testClockSpeed = 60')
+    advance_to(page, '#participant-intro')
+    expect(page.locator('#chapter-index')).to_have_text('15')
+    expect(door).to_have_attribute('aria-label', 'Ямолод · пространство за секретной дверью')
+    expect(page.locator('#intro-name')).to_have_text('Наиль Рафаилович Хайруллин')
+    expect(page.locator('#intro-role')).to_have_text('Директор департамента молодёжной политики ЯНАО')
+    page.wait_for_timeout(450)
+    expect(page.locator('#participant-intro')).to_be_visible()
+    if total == 5:
+        page.screenshot(path=str(ARTIFACTS/'15-new-participant.png'))
+    page.keyboard.press('Space')
+    advance_to(page, '#ending')
+    expect(page.locator('#ending-question')).to_have_text('Что делает человека хорошим наставником?')
+    expect(page.locator('#pause')).to_be_hidden()
+    for width, height in [(1280,720),(390,844),(844,390)] if total == 5 else [(1280,720)]:
+        page.set_viewport_size({'width':width,'height':height})
+        assert page.locator('#ending').evaluate('el => el.scrollHeight <= el.clientHeight + 1')
+        if total == 5:
+            page.screenshot(path=str(ARTIFACTS/f'15-ending-{width}.png'))
+    page.set_viewport_size({'width':1280,'height':720})
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(channel='msedge', headless=True)
     page = browser.new_page(viewport={'width':1280,'height':720}, device_scale_factor=1)
@@ -147,8 +214,7 @@ with sync_playwright() as p:
     expect(page.locator('.city-lot').first).to_be_disabled()
     expect(page.locator('.city-grid')).to_be_visible()
     page.locator('#station-task-next').click(timeout=8000)
-    advance_to(page, '#ending')
-    assert page.locator('#chapter-index').inner_text() == '14'
+    check_finale(page, 5)
     assert page.locator('#key-count').inner_text() == '5'
     print('Full route, all activities, collective success, route drawing and five keys: passed', flush=True)
     page.locator('#replay').click()
@@ -188,8 +254,7 @@ with sync_playwright() as p:
     page.locator('#station-task-next').click()
     advance_to(page, '.city-editor')
     page.locator('#station-task-next').click(timeout=8000)
-    advance_to(page, '#ending')
-    assert page.locator('#chapter-index').inner_text() == '14'
+    check_finale(page, 3)
     assert page.locator('#key-count').inner_text() == '3'
     assert page.locator('#key-total').inner_text() == '/ 3'
     print('Short route, zero-selection wait, full chat, support branch B and convergence: passed', flush=True)

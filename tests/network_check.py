@@ -418,14 +418,20 @@ with sync_playwright() as p:
         expect(phone.locator('.city-lot').first).to_be_disabled()
         expect(phone.locator('#participant-status')).to_contain_text('Карта сохранена')
     host.locator('#station-task-next').click()
+    advance_to(host, '#participant-intro')
+    expect(host.locator('#intro-name')).to_have_text('Наиль Рафаилович Хайруллин')
+    assert admin(f'rooms/{room}/meta/status') != 'closed'
+    host.locator('#next-intro').click()
     advance_to(host, '#ending')
     host.evaluate('window.testSession.offset = window.originalOffset')
     assert host.locator('#key-count').inner_text() == '5'
-    assert 'Секретная дверь' in host.locator('#ending-station').inner_text()
+    expect(host.locator('#ending-question')).to_have_text('Что делает человека хорошим наставником?')
+    expect(a.locator('#participant-title')).to_have_text('Игра завершена')
+    assert admin(f'rooms/{room}/meta/status') == 'closed'
     expect(a.locator('#participant-progress')).to_have_text('5/5')
     expect(a.locator('#participant-station')).to_have_text('Все ключи собраны')
     assert admin(f'rooms/{room}/activePoll') is None
-    print('Three new phone activities, frozen roster, submissions, personal map and five keys: passed', flush=True)
+    print('Phone activities, frozen roster, personal map, five keys and finale room closure: passed', flush=True)
     host.locator('#replay').click()
     host.locator('#start-screen #room-qr svg').wait_for()
     new_room = host.evaluate('window.testSession.room')

@@ -104,7 +104,25 @@
         <button id="vote-next" class="primary-button" hidden>Продолжить <kbd>ПРОБЕЛ</kbd></button>
       </section>
 
-      <section id="ending" class="ending" hidden><h2>Продолжение<br><em>следует</em></h2><p id="ending-station"></p><button id="replay" class="primary-button">Пройти ещё раз</button></section>
+      <div id="story-notice" class="story-notice" role="status" hidden></div>
+      <section id="participant-intro" class="participant-intro" aria-labelledby="intro-title" hidden>
+        <div class="intro-card">
+          <p class="eyebrow">Системное уведомление</p>
+          <span class="intro-icon" aria-hidden="true"></span>
+          <h2 id="intro-title">Новый участник</h2>
+          <div class="intro-person"><p id="intro-role"></p><strong id="intro-name"></strong></div>
+          <p class="intro-status"><span aria-hidden="true"></span>Подключение установлено</p>
+          <button id="next-intro" class="secondary-button">Продолжить <kbd>ПРОБЕЛ</kbd></button>
+        </div>
+      </section>
+      <section id="ending" class="ending" aria-labelledby="ending-question" hidden>
+        <p class="eyebrow">Я.МОЛОД · Доступ открыт?</p>
+        <span class="ending-key" aria-hidden="true"></span>
+        <h2 id="ending-question" tabindex="-1"></h2>
+        <span class="ending-rule" aria-hidden="true"></span>
+        <p class="ending-note">Продолжение следует…</p>
+        <button id="replay" class="secondary-button">Пройти ещё раз</button>
+      </section>
       <div id="pause-overlay" class="pause-overlay" hidden><span>ПАУЗА</span><p>История подождёт.</p><button id="resume" class="secondary-button">Продолжить</button></div>
       <p id="network-status" role="status" hidden></p>
       <div id="error" class="error-panel" role="alert" hidden><h2>Не удалось продолжить историю</h2><p id="error-message"></p><button id="error-reload" class="secondary-button">На старт</button></div>
