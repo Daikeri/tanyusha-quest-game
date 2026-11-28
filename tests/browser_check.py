@@ -13,12 +13,12 @@ ARTIFACTS.mkdir(exist_ok=True)
 def visible(page, selector):
     return page.locator(selector).is_visible()
 
-def advance_to(page, target, limit=100):
+def advance_to(page, target, limit=180):
     for _ in range(limit):
         if visible(page, target):
             return
         if visible(page, '#dialogue'):
-            page.locator('#next-dialogue').click()
+            page.locator('#next-dialogue').click(timeout=2500)
         elif visible(page, '#chat'):
             page.locator('#next-chat').click()
         page.wait_for_timeout(155)
@@ -86,11 +86,39 @@ with sync_playwright() as p:
     advance_to(page, '#station-task')
     assert visible(page, '#rehearsal-task')
     page.locator('#station-task-next').click(timeout=8000)
-    advance_to(page, '#ending')
-    assert page.locator('#chapter-index').inner_text() == '07'
+    advance_to(page, '.snake-editor')
     assert page.locator('#key-count').inner_text() == '1'
-    page.screenshot(path=str(ARTIFACTS/'06-ending.png'))
-    print('Branch A, paused timer, manual vote reveal: passed')
+    assert page.locator('.snake-controls').evaluate('el => el.getBoundingClientRect().bottom < el.closest(".station-task").getBoundingClientRect().bottom')
+    page.screenshot(path=str(ARTIFACTS/'07-snake.png'))
+    page.locator('#station-task-next').click(timeout=8000)
+    advance_to(page, '.cipher-editor')
+    assert page.locator('#key-count').inner_text() == '2'
+    page.evaluate('window.testClockSpeed = 1')
+    page.locator('.cipher-palette').get_by_role('button', name='большой', exact=True).click()
+    for _ in range(3):
+        page.locator('.cipher-check').click()
+    assert 'Творчество' in page.locator('.cipher-hint').inner_text()
+    page.locator('.cipher-selected').get_by_role('button', name='большой', exact=True).click()
+    assert page.locator('.cipher-palette').get_by_role('button', name='большой', exact=True).is_visible()
+    for sentence in ('творчество начинается с простой идеи', 'каждый может найти занятие по душе',
+                     'вместе мы создаём больше чем поодиночке'):
+        for word in sentence.split():
+            page.locator('.cipher-palette').get_by_role('button', name=word, exact=True).click()
+        page.locator('.cipher-check').click()
+        assert not page.locator('.cipher-hint').is_visible()
+    assert page.locator('.cipher-editor legend').inner_text() == 'Шифры разгаданы'
+    page.evaluate('window.testClockSpeed = 40')
+    page.locator('#station-task-next').click(timeout=8000)
+    advance_to(page, '#vote')
+    assert page.locator('#vote-question').inner_text() == 'Как поступить Никите?'
+    assert page.locator('#key-count').inner_text() == '3'
+    assert 'поговорить с ним' in page.locator('[data-choice="accept"]').inner_text()
+    page.locator('[data-choice="accept"]').click()
+    page.locator('#vote-next').click()
+    advance_to(page, '#ending')
+    assert page.locator('#chapter-index').inner_text() == '11'
+    assert page.locator('#key-count').inner_text() == '3'
+    print('Full route, all activities, cipher hints and solution, support branch A: passed', flush=True)
     page.locator('#replay').click()
     page.locator('#quest-mode').select_option('3')
     page.locator('#start').click()
@@ -112,11 +140,19 @@ with sync_playwright() as p:
     assert page.locator('.quest-slot').count() == 4
     advance_to(page, '#station-task')
     page.locator('#station-task-next').click(timeout=8000)
+    advance_to(page, '#vote')
+    assert page.locator('#vote-question').inner_text() == 'Как поступить Никите?'
+    page.locator('[data-choice="decline"]').click()
+    page.locator('#vote-next').click()
+    advance_to(page, '#dialogue')
+    assert page.locator('#chapter-index').inner_text() == '10'
+    page.wait_for_timeout(170)
+    assert 'сам вернётся' in page.locator('#dialogue-text').inner_text()
     advance_to(page, '#ending')
-    assert page.locator('#chapter-index').inner_text() == '09'
+    assert page.locator('#chapter-index').inner_text() == '11'
     assert page.locator('#key-count').inner_text() == '1'
     assert page.locator('#key-total').inner_text() == '/ 3'
-    print('Branch B, zero-selection wait, full chat, convergence: passed')
+    print('Short route, zero-selection wait, full chat, support branch B and convergence: passed', flush=True)
     # Replay returns from the ending to the start screen.
     page.locator('#replay').click()
     page.wait_for_timeout(400)

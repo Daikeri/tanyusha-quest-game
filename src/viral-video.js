@@ -23,11 +23,6 @@ function restore(storageKey) {
   return initial;
 }
 
-export function activityTime(remaining) {
-  const seconds = Math.ceil(Math.max(0, remaining) / 1000);
-  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
 export function mountViralVideo(root, {storageKey, canEdit = () => true} = {}) {
   const state = restore(storageKey);
   let editable = false;

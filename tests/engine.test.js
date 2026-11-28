@@ -1,6 +1,7 @@
 import {GameClock,LocalVoting,SceneRunner,validateScenes} from '../src/engine.js';
 import {scenes} from '../src/scenes.js';
 import {resources} from '../src/resources.js';
+import {mountSnake} from '../src/snake.js';
 
 const assert=(value,message='Условие не выполнено')=>{if(!value)throw new Error(message);};
 const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
@@ -56,16 +57,44 @@ test('Перезапуск не допускает события прежней
   const runner=new SceneRunner({old:{id:'old',commands:[{type:'wait',duration:1000},{type:'sound',id:'old'}]},fresh:{id:'fresh',commands:[{type:'sound',id:'fresh'}]}},{sceneChanged(){},error(e){throw e;},async execute(c,s){if(c.type==='wait')await clock.wait(c.duration,s);else events.push(c.id);}});
   const old=runner.start('old');clock.tick(100);await runner.start('fresh');clock.tick(2000);await old;assert(events.join()==='fresh');assert(clock.jobs.size===0);
 });
-for(const [choice,total,next] of [['accept',5,'scene07'],['decline',3,'scene09']])test(`Маршрут ${choice} сходится в scene04 и выдаёт первый ключ перед ${next}`,async()=>{
+for(const [choice,total] of [['accept',5],['decline',3]])test(`Маршрут на ${total} ключей проходит обе сюжетные развилки`,async()=>{
   const visited=[],commands=[],errors=[];
   const runner=new SceneRunner(scenes,{sceneChanged(scene){visited.push(scene.id);},error(e){errors.push(e);},async execute(c){commands.push(c);if(c.type==='vote')return choice;}});
-  await runner.start('scene00',total);assert(!errors.length);assert(visited.join()===`scene00,scene01,scene02,scene03${choice==='accept'?'a':'b'},scene04,scene05,scene06,${next}`);
+  await runner.start('scene00',total);assert(!errors.length);
+  const expected = choice==='accept'
+    ? 'scene00,scene01,scene02,scene03a,scene04,scene05,scene06,scene07,scene08,scene09,scene10a,scene11'
+    : 'scene00,scene01,scene02,scene03b,scene04,scene05,scene06,scene09,scene10b,scene10a,scene11';
+  assert(visited.join()===expected);
   const selected=choice==='accept'?'Ладно, пошли.':'Не, Сонь, давай без меня.';
   assert(commands.filter(c=>c.type==='dialogue'&&c.text.startsWith(selected)).length===1);
-  assert(commands.find(c=>c.type==='activity').duration===90000);
-  assert(runner.state.keys===1&&runner.state.total===total);
-  assert(runner.state.flags.invitation===choice);assert(commands.at(-1).type==='end');
+  const activities=commands.filter(c=>c.type==='activity').map(c=>`${c.id}:${c.duration}`);
+  assert(activities.join()=== (total===5?'viral-video:90000,snake:60000,ciphers:90000':'viral-video:90000'));
+  assert(runner.state.keys===(total===5?3:1)&&runner.state.total===total);
+  assert(commands.find(c=>c.id==='support')?.duration===30000);
+  assert(runner.state.flags.invitation===choice&&runner.state.flags.support===choice);
+  assert(runner.state.nextStation==='Спаси миссию'&&commands.at(-1).type==='end');
   if(choice==='decline')assert(commands.find(c=>c.type==='chat').messages.length===6);
+});
+
+test('Змейка обнуляет сбор при столкновении, останавливается на паузе и после третьего предмета',()=>{
+  const root=document.createElement('div');
+  const {setInterval,clearInterval}=window;
+  let step, editable=true;
+  window.setInterval=callback=>{step=callback;return 1;};
+  window.clearInterval=()=>{step=null;};
+  try {
+    const game=mountSnake(root,{canEdit:()=>editable});
+    const turn=key=>root.querySelector(`[data-direction="Arrow${key}"]`).click();
+    const tick=count=>{for(let i=0;i<count;i++)step();};
+    const progress=value=>assert(root.querySelector('.snake-progress').textContent.startsWith(`Собрано ${value}/3`));
+    game.setEditable(true);turn('Right');tick(2);progress(1);
+    editable=false;step();assert(!step);progress(1);
+    editable=true;game.setEditable(true);tick(4);progress(0);assert(!step);
+    turn('Right');tick(4);turn('Down');tick(6);progress(2);
+    turn('Left');tick(5);turn('Up');tick(1);progress(3);
+    assert(game.complete&&!step);
+    game.destroy();
+  } finally {window.setInterval=setInterval;window.clearInterval=clearInterval;}
 });
 
 let failures=0;

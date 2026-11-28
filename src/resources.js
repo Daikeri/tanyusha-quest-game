@@ -1,3 +1,5 @@
+import {activities} from './activities.js';
+
 export const palette = {
   ink:'#171b2b', night:'#24283f', lavender:'#b6a0ef', peach:'#e8b184',
   skin:'#e8b697', skinShadow:'#c58b76', hair:'#483a43', light:'#f1e5cb',
@@ -10,6 +12,8 @@ export const characters = {
   student1:{name:'Студент',hair:'#353443',shirt:'#779e93',pants:'#3c465c',skin:'#d8a482',accent:'#99c9b7'},
   student2:{name:'Студентка',hair:'#7d5149',shirt:'#d48b91',pants:'#3c465c',skin:'#e9b89d',accent:'#d48b91'},
   student3:{name:'Студент',hair:'#3c343d',shirt:'#8b9cc2',pants:'#3c465c',skin:'#be8b6d',accent:'#8b9cc2'},
+  kolya:{name:'Коля',hair:'#42343e',shirt:'#c08d63',pants:'#464860',skin:'#e7af8e',accent:'#e9bd83'},
+  curator:{name:'Куратор КМФ',hair:'#5c5558',shirt:'#688ba3',pants:'#353f57',skin:'#c99178',accent:'#abc8df'},
 };
 export const locations = {
   city:{name:'Город · обычный вечер', camera:{x:480,y:270,zoom:1}},
@@ -18,11 +22,15 @@ export const locations = {
   street:{name:'По дороге в «Ямолод»',camera:{x:480,y:270,zoom:1}},
   hall:{name:'Ямолод · центральный холл',camera:{x:480,y:270,zoom:1}},
   media:{name:'Ямолод · медиастудия',camera:{x:480,y:270,zoom:1}},
+  volunteer:{name:'Ямолод · волонтёрский штаб',camera:{x:480,y:270,zoom:1}},
+  art:{name:'Ямолод · творческая мастерская',camera:{x:480,y:270,zoom:1}},
+  tech:{name:'Ямолод · технологическая мастерская',camera:{x:480,y:270,zoom:1}},
 };
-export const poses = ['idle','sit','phone','pack','walk','computer','wave','tablet','notice'];
-export const sounds = {bell:[784,659,523],notification:[659,988],decision:[440,660,880],step:[110],secret:[370,554,740],key:[523,659,784,1047]};
+export const poses = ['idle','sit','phone','pack','walk','computer','wave','tablet','notice','question','seated-tablet','shrug'];
+export const scenery = ['dispatch-ready','festival-ready','system-error'];
+export const sounds = {bell:[784,659,523],notification:[659,988],decision:[440,660,880],step:[110],secret:[370,554,740],key:[523,659,784,1047],alarm:[466,311]};
 export const music = {city:[196,247,294,370,330,294,247,220],classroom:[220,262,330,392,330,294,262,196],bedroom:[165,196,247,294,247,220,196,185],
-  hall:[196,247,293,392,330,293,247,220],media:[220,262,330,392,440,392,330,262],clip:[262,330,392,523,440,392,330,294],silence:[]};
+  hall:[196,247,293,392,330,293,247,220],media:[220,262,330,392,440,392,330,262],clip:[262,330,392,523,440,392,330,294],
+  workshop:[196,233,294,349,330,294,233,262],support:[164,196,220,247,261,220,196,164],silence:[]};
 export const attachments = {objects:'Камера, геймпад и карта'};
-export const activities = {'viral-video':{title:'Вирусный ролик',description:'Четыре кадра. Одна история.'}};
-export const resources = {characters,locations,poses,sounds,music,attachments,activities};
+export const resources = {characters,locations,poses,scenery,sounds,music,attachments,activities};

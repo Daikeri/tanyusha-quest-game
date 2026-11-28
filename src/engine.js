@@ -4,6 +4,7 @@
  * @typedef {{type:'dialogue', actor:string, text:string, shortText?:string, thought?:boolean, emotion?:string}
  * | {type:'move', actor:string, path:number[][], duration:number}
  * | {type:'pose', actor:string, pose:string}
+ * | {type:'scenery', id:string}
  * | {type:'location', id:string, actors:Record<string,{x:number,y:number,pose?:string,direction?:number}>}
  * | {type:'camera', x:number, y:number, zoom:number, duration:number}
  * | {type:'fade', to:number, duration:number}
@@ -18,7 +19,7 @@
  * | {type:'participantWait'}
  * | {type:'activity', id:string, duration:number}
  * | {type:'key', nextStation:string, shortNextStation?:string}
- * | {type:'vote', id:string, duration:number, question?:string, options?:Record<Choice,string>}
+ * | {type:'vote', id:string, duration:number, question:string, options:Record<Choice,string>, allowEarlyFinish?:boolean}
  * | {type:'branch', flag:string, targets:Record<string,string>}
  * | {type:'goto', target:string, shortTarget?:string}
  * | {type:'parallel', commands:Command[]}
@@ -101,7 +102,7 @@ export class LocalVoting extends EventTarget {
   }
 }
 
-const TYPES = new Set(['dialogue','move','pose','location','camera','fade','wait','sound','music','title','poster','chat','doors','station','participantWait','activity','key','vote','branch','goto','parallel','end']);
+const TYPES = new Set(['dialogue','move','pose','scenery','location','camera','fade','wait','sound','music','title','poster','chat','doors','station','participantWait','activity','key','vote','branch','goto','parallel','end']);
 const BLOCKING = new Set(['dialogue','title','chat','doors','station','participantWait','activity','key','vote','branch','goto','location','end']);
 /** Validate references before starting, instead of breaking halfway through an event. */
 export function validateScenes(scenes, resources) {
@@ -117,6 +118,7 @@ export function validateScenes(scenes, resources) {
       for (const id of Object.keys(command.actors)) exists(resources.characters, id, 'Персонаж не найден');
     }
     if (command.type === 'pose' && !resources.poses.includes(command.pose)) problems.push(`Неизвестная поза: ${command.pose}`);
+    if (command.type === 'scenery' && !resources.scenery.includes(command.id)) problems.push(`Неизвестное состояние декораций: ${command.id}`);
     if (command.type === 'sound') exists(resources.sounds, command.id, 'Звук не найден');
     if (command.type === 'music') exists(resources.music, command.id, 'Музыка не найдена');
     if (command.type === 'goto') {
@@ -127,6 +129,8 @@ export function validateScenes(scenes, resources) {
       exists(resources.activities, command.id, 'Задание не найдено');
       if (!(command.duration > 0)) problems.push('У задания должен быть положительный лимит времени');
     }
+    if (command.type === 'vote' && (!(command.duration > 0) || !command.question?.trim()
+      || !command.options?.accept?.trim() || !command.options?.decline?.trim())) problems.push(`Некорректное голосование: ${command.id}`);
     if (command.type === 'branch') for (const target of Object.values(command.targets)) exists(scenes, target, 'Ветка не найдена');
     if (command.type === 'move' && (!command.path.length || command.path.some(p => p.length !== 2 || p.some(n => !Number.isFinite(n))))) problems.push('Некорректный маршрут');
     if (command.type === 'chat') for (const message of command.messages) {

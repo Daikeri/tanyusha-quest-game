@@ -266,14 +266,73 @@ with sync_playwright() as p:
     a.get_by_role('radio', name='Как снять свой первый ролик в Ямолод').check()
     a.get_by_role('button', name='Проверить').click()
     a.get_by_role('heading', name='Монтаж готов').wait_for()
-    host.evaluate('window.testSession.offset += 95000')
+    host.evaluate('window.originalOffset = window.testSession.offset; window.testSession.offset += 95000')
     b.get_by_text('Время вышло. Смотрите продолжение на общем экране.').wait_for()
     assert not b.locator('.video-editor').is_visible()
     host.locator('#station-task-next').click()
-    advance_to(host, '#ending')
-    assert a.locator('#participant-progress').inner_text() == '1/5'
-    assert b.locator('#participant-progress').inner_text() == '1/5'
+    expect(host.locator('#station-task')).to_be_hidden()
+    host.evaluate('window.testSession.offset = window.originalOffset')
+    advance_to(host, '#station-task')
+    for phone in [a,b]:
+        expect(phone.locator('#participant-progress')).to_have_text('1/5')
     print('Shared task clock, individual stages, draft restore, drag, timeout and team key: passed', flush=True)
+
+    for phone in [a,b]:
+        expect(phone.locator('.snake-editor')).to_be_visible()
+        assert phone.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert admin(f'rooms/{room}/quest/activity/remaining') == 60000
+    a.get_by_role('button', name='Вправо', exact=True).click()
+    expect(a.locator('.snake-progress')).to_contain_text('1/3')
+    expect(a.locator('.snake-progress')).to_contain_text('0/3')
+    expect(b.locator('.snake-progress')).to_contain_text('0/3')
+    expect(a.locator('.snake-editor .video-feedback')).to_contain_text('Столкновение')
+    host.evaluate('window.testSession.offset += 65000')
+    expect(a.locator('#participant-editor')).to_be_hidden()
+    host.locator('#station-task-next').click()
+    expect(host.locator('#station-task')).to_be_hidden()
+    host.evaluate('window.testSession.offset = window.originalOffset')
+    advance_to(host, '#station-task')
+    for phone in [a,b]:
+        expect(phone.locator('#participant-progress')).to_have_text('2/5')
+
+    for phone in [a,b]:
+        expect(phone.locator('.cipher-editor')).to_be_visible()
+    assert admin(f'rooms/{room}/quest/activity/remaining') == 90000
+    for sentence in ('творчество начинается с простой идеи', 'каждый может найти занятие по душе',
+                     'вместе мы создаём больше чем поодиночке'):
+        for word in sentence.split():
+            a.locator('.cipher-palette').get_by_role('button', name=word, exact=True).click()
+        a.locator('.cipher-check').click()
+    expect(a.locator('#participant-title')).to_have_text('Шифры разгаданы')
+    expect(b.locator('.cipher-editor legend')).to_contain_text('1 / 3')
+    a.reload()
+    expect(a.locator('#participant-title')).to_have_text('Шифры разгаданы')
+    host.evaluate('window.testSession.offset += 95000')
+    expect(b.locator('#participant-editor')).to_be_hidden()
+    host.locator('#station-task-next').click()
+    expect(host.locator('#station-task')).to_be_hidden()
+    host.evaluate('window.testSession.offset = window.originalOffset')
+    advance_to(host, '#vote')
+    for phone in [a,b]:
+        expect(phone.locator('#participant-progress')).to_have_text('3/5')
+
+    expect(host.locator('#vote-question')).to_have_text('Как поступить Никите?')
+    expect(host.locator('#vote-finish')).to_be_hidden()
+    for phone in [a,b]:
+        expect(phone.locator('#participant-title')).to_have_text('Как поступить Никите?')
+        phone.locator('[data-choice="decline"]').click()
+        expect(phone.locator('[data-choice="decline"]')).to_have_attribute('aria-pressed', 'true')
+    support_poll = admin(f'rooms/{room}/activePoll')
+    assert support_poll != poll and admin(f'rooms/{room}/polls/{support_poll}/state/duration') == 30000
+    host.evaluate('window.testSession.offset += 31000')
+    expect(host.locator('#vote-hint')).to_contain_text('Выбрано: Б')
+    assert admin(f'rooms/{room}/polls/{support_poll}/result/choice') == 'decline'
+    host.locator('#vote-next').click()
+    advance_to(host, '#ending')
+    assert host.locator('#key-count').inner_text() == '3'
+    assert 'Спаси миссию' in host.locator('#ending-station').inner_text()
+    assert admin(f'rooms/{room}/activePoll') is None
+    print('New phone activities, two team keys, independent progress, support vote and scene 11 transition: passed', flush=True)
     host.locator('#replay').click()
     host.locator('#start-screen #room-qr svg').wait_for()
     new_room = host.evaluate('window.testSession.room')

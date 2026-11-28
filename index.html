@@ -74,7 +74,7 @@
       </section>
       <section id="quest-doors" class="quest-doors" aria-label="Двери и ячейки для ключей" hidden></section>
       <section id="key-award" class="title-card" role="status" hidden>
-        <span class="award-icon" aria-hidden="true">⚿</span><h2>Первый ключ получен</h2>
+        <span class="award-icon" aria-hidden="true">⚿</span><h2>Ключ получен</h2><span id="award-progress"></span>
       </section>
       <section id="station-task" class="vote-screen station-task" aria-labelledby="station-task-title" hidden>
         <h2 id="station-task-title"></h2><p id="station-task-description"></p>
@@ -89,9 +89,10 @@
         <button id="next-chat" class="chat-next">Продолжить <kbd>ПРОБЕЛ</kbd></button>
       </section>
 
-      <section id="vote" class="vote-screen" aria-label="Прими решение" hidden>
-        <span class="eyebrow">ПЕРВЫЙ ВЫБОР</span><h2>Прими решение</h2>
+      <section id="vote" class="vote-screen" aria-labelledby="vote-question" hidden>
+        <span class="eyebrow">СЮЖЕТНЫЙ ВЫБОР</span><h2 id="vote-question"></h2>
         <div class="vote-clock"><span id="vote-seconds">30</span><span class="vote-unit">СЕКУНД</span></div><div class="vote-track"><div id="vote-progress"></div></div>
+        <ul id="vote-options" hidden></ul>
         <p id="vote-hint" class="vote-hint" role="status"></p>
         <fieldset id="vote-controls" aria-label="Управление выбором" hidden>
           <button class="secondary-button" data-choice="accept" aria-pressed="false">А · Пойти с Соней</button>
@@ -101,7 +102,7 @@
         <button id="vote-next" class="primary-button" hidden>Продолжить <kbd>ПРОБЕЛ</kbd></button>
       </section>
 
-      <section id="ending" class="ending" hidden><div class="eyebrow">МЕДИАЛАБ ПРОЙДЕН</div><h2>Первый ключ<br><em>у вас.</em></h2><p id="ending-station"></p><button id="replay" class="primary-button">Пройти ещё раз</button></section>
+      <section id="ending" class="ending" hidden><h2>Продолжение<br><em>следует</em></h2><p id="ending-station"></p><button id="replay" class="primary-button">Пройти ещё раз</button></section>
       <div id="pause-overlay" class="pause-overlay" hidden><span>ПАУЗА</span><p>История подождёт.</p><button id="resume" class="secondary-button">Продолжить</button></div>
       <p id="network-status" role="status" hidden></p>
       <div id="error" class="error-panel" role="alert" hidden><h2>Не удалось продолжить историю</h2><p id="error-message"></p><button id="error-reload" class="secondary-button">На старт</button></div>

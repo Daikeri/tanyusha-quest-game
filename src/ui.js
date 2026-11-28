@@ -53,11 +53,25 @@ export class GameUI {
       }
     }finally{$('chat').hidden=true;}
   }
+  openVote(command){
+    this.voteCommand=command;
+    $('vote-question').textContent=command.question;
+    const options=$('vote-options');
+    options.replaceChildren();
+    for(const button of $('vote-controls').querySelectorAll('[data-choice]')){
+      const label=command.options[button.dataset.choice];
+      button.textContent=label;
+      const option=document.createElement('li');
+      option.textContent=label;
+      options.append(option);
+    }
+  }
   voteChanged(voting){
     const active=['active','awaiting-choice'].includes(voting.status);
     $('vote-controls').hidden=!active;
     $('vote-controls').disabled=this.clock.paused;
-    $('vote-finish').hidden=voting.status!=='active';
+    $('vote-finish').hidden=voting.status!=='active'||(voting.network&&this.voteCommand?.allowEarlyFinish===false);
+    $('vote-options').hidden=!voting.network||!['connecting','active'].includes(voting.status);
     $('vote-next').hidden=voting.status!=='ready';
     $('vote-next').disabled=this.clock.paused;
     for(const button of $('vote-controls').querySelectorAll('[data-choice]')){
@@ -66,7 +80,8 @@ export class GameUI {
     }
     $('vote-seconds').textContent=String(Math.ceil(voting.remaining/1000)).padStart(2,'0');
     $('vote-progress').style.width=`${voting.duration?voting.remaining/voting.duration*100:0}%`;
-    const hints={connecting:'Подключаем голосование…',active:voting.network?'Участники голосуют с телефонов.':'Выберите ветку А или Б.', 'awaiting-choice':'Отсчёт завершён. Выберите ветку А или Б.',ready:'Результат готов.',idle:''};
+    const result=this.voteCommand?.options[voting.choice];
+    const hints={connecting:'Подключаем голосование…',active:voting.network?'Участники голосуют с телефонов.':'Выберите вариант.','awaiting-choice':'Отсчёт завершён. Выберите вариант.',ready:`Выбрано: ${result}`,idle:''};
     const hint=$('vote-hint');
     if(hint.textContent!==hints[voting.status])hint.textContent=hints[voting.status];
   }
@@ -102,13 +117,14 @@ export class GameUI {
     }
     panel.dataset.highlight=highlight;
   }
-  async keyAward(signal){
+  async keyAward({keys,total},signal){
+    $('award-progress').textContent=`${keys}/${total}`;
     $('key-award').hidden=false;
     try{await this.clock.wait(1600,signal);}finally{$('key-award').hidden=true;}
   }
   end(nextStation){
-    $('ending-station').textContent=`Следующая станция — «${nextStation}».`;
-    $('ending').hidden=false;$('location-tag').hidden=true;$('control-hint').textContent='Станция пройдена';
+    $('ending-station').textContent=`Следующая сцена — «${nextStation}».`;
+    $('ending').hidden=false;$('location-tag').hidden=true;$('control-hint').textContent='';
   }
   error(error){$('error').hidden=false;$('error-message').textContent=error.message;console.error(error);}
 }

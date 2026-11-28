@@ -1,7 +1,6 @@
 import {FirebaseSession, networkMessage} from './firebase-session.js';
 import {validRoom} from './poll.js';
-import {activities} from './resources.js';
-import {activityTime, mountViralVideo} from './viral-video.js';
+import {activities, activityTime} from './activities.js';
 
 const $ = id => document.getElementById(id);
 const room = new URL(location.href).searchParams.get('room');
@@ -21,6 +20,7 @@ function renderQuest() {
   const section = $('participant-task');
   section.hidden = closed || !details;
   if (section.hidden && editor) {
+    editor.destroy?.();
     editor = null;
     editorId = null;
     $('participant-editor').replaceChildren();
@@ -35,21 +35,24 @@ function renderQuest() {
   const remaining = activity.status === 'paused' ? activity.remaining
     : activity.status === 'open' ? Math.max(0, activity.deadline - session.now()) : 0;
   const expired = activity.status === 'finished' || (activity.status === 'open' && remaining === 0);
-  if (editorId !== activity.id && !expired) {
+  if (editorId !== activity.id) {
+    editor?.destroy?.();
     editorId = activity.id;
-    editor = mountViralVideo($('participant-editor'), {
+    editor = details.mount($('participant-editor'), {
       storageKey: `yamolod:${room}:${activity.id}`,
       canEdit: () => {
         const current = quest?.activity;
-        return !closed && session.connected && current?.status === 'open' && current.deadline > session.now();
+        return !closed && !failed && session.connected && current?.id === activity.id
+          && current.status === 'open' && current.deadline > session.now();
       },
     });
   }
   if (editor?.complete) {
+    editor.setEditable(false);
     section.hidden = true;
     $('participant-quest').hidden = !quest?.total;
-    setText('participant-title', 'Монтаж готов');
-    setText('participant-status', 'Оба этапа пройдены. Ждите продолжения на общем экране.');
+    setText('participant-title', details.completeTitle);
+    setText('participant-status', details.completeMessage);
     return true;
   }
   editor?.setEditable(activity.status === 'open' && !expired && session.connected);
@@ -89,6 +92,7 @@ function render() {
 }
 function showError(error) {
   failed = true;
+  editor?.setEditable(false);
   $('participant-status').textContent = networkMessage(error);
   $('participant-poll').hidden = true; $('join-retry').hidden = false;
   $('participant-task').hidden = true;

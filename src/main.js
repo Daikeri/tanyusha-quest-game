@@ -5,7 +5,7 @@ import {World} from './world.js';
 import {AudioManager} from './audio.js';
 import {GameUI,$} from './ui.js';
 import {setupHostSession} from './host-session.js';
-import {activityTime,mountViralVideo} from './viral-video.js';
+import {activities,activityTime} from './activities.js';
 
 const clock=new GameClock(),world=new World($('world'),clock),audio=new AudioManager(),ui=new GameUI(clock);
 let voting=new LocalVoting();
@@ -30,7 +30,7 @@ function renderActivity(){
 
 async function runActivity(command,signal){
   const session=online.roomSession;
-  const {title,description}=resources.activities[command.id];
+  const {title,description,mount}=activities[command.id];
   const state={id:command.id,status:'open',remaining:command.duration,deadline:(session?session.now():clock.time)+command.duration};
   $('station-task-title').textContent=title;
   $('station-task-description').textContent=description;
@@ -38,9 +38,12 @@ async function runActivity(command,signal){
   $('station-task').hidden=false;
   const rehearsal=$('rehearsal-task');
   rehearsal.hidden=!!session;
-  const activity={state,session,editor:session?null:mountViralVideo(rehearsal),finished:false};
+  const activity={state,session,editor:session?null:mount(rehearsal,{
+    canEdit:()=>!signal.aborted&&!clock.paused&&clock.time<state.deadline,
+  }),finished:false};
   activeActivity=activity;
   try{
+    renderActivity();
     if(session){
       // Pause requests queue behind publication so a fast pause cannot miss the new activity.
       const publication=session.writeActivity(state);
@@ -57,6 +60,7 @@ async function runActivity(command,signal){
     await ui.waitForAdvance(signal);
     if(session)await session.writeActivity(null);
   }finally{
+    activity.editor?.destroy?.();
     activeActivity=null;
     $('station-task').hidden=true;
     rehearsal.replaceChildren();
@@ -72,6 +76,7 @@ const runtime={
       case 'dialogue':await ui.dialogue(state.total===3&&c.shortText?{...c,text:c.shortText}:c,signal);break;
       case 'move':await world.move(c.actor,c.path,c.duration,signal);break;
       case 'pose':world.setPose(c.actor,c.pose);break;
+      case 'scenery':world.setScenery(c.id);break;
       case 'camera':await world.pan(c,signal);break;
       case 'fade':await ui.fade(c.to,c.duration,signal);break;
       case 'wait':await clock.wait(c.duration,signal);break;
@@ -86,8 +91,9 @@ const runtime={
       case 'activity':await runActivity(c,signal);break;
       case 'key':
         await online.roomSession?.publishProgress(state);
-        ui.progress(state);audio.effect('key');await ui.keyAward(signal);break;
+        ui.progress(state);audio.effect('key');await ui.keyAward(state,signal);break;
       case 'vote':{
+        ui.openVote(c);
         $('vote').hidden=false;world.frozen=true;audio.duck(true);audio.effect('decision');
         try{
           const result=await voting.start(c,clock,signal);
@@ -155,7 +161,7 @@ $('next-dialogue').addEventListener('click',()=>ui.next());$('next-chat').addEve
 $('pause').addEventListener('click',()=>{if(started)setPaused(!clock.paused);});$('resume').addEventListener('click',()=>setPaused(false));
 $('replay').addEventListener('click',reset);$('error-reload').addEventListener('click',reset);
 $('vote-next').addEventListener('click',()=>ui.next());
-$('vote-finish').addEventListener('click',()=>{if(!clock.paused)Promise.resolve(voting.finish()).catch(online.report);});
+$('vote-finish').addEventListener('click',()=>{if(!clock.paused&&!$('vote-finish').hidden)Promise.resolve(voting.finish()).catch(online.report);});
 document.querySelectorAll('[data-choice]').forEach(button=>button.addEventListener('click',()=>{if(!clock.paused)Promise.resolve(voting.choose(button.dataset.choice)).catch(online.report);}));
 $('sound').addEventListener('click',()=>{
   audio.setMuted(!audio.muted);$('sound').textContent=audio.muted?'Звук выкл.':'Звук вкл.';

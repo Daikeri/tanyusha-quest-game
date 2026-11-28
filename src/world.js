@@ -10,7 +10,7 @@ export function drawCharacter(ctx,id,x,y,{pose='idle',direction=1,time=0,scale=2
   if (!c) throw new Error(`Нет спрайта: ${id}`);
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(scale,scale);
   const walk=pose==='walk'?Math.sin(time/90):0;
-  const seated=['sit','phone','computer'].includes(pose);
+  const seated=['sit','phone','computer','seated-tablet'].includes(pose);
   const bodyOffset=seated?3:0;
   R(ctx,'#11182755',-10,-2,20,4);
   // Legs and shoes.
@@ -38,11 +38,16 @@ export function drawCharacter(ctx,id,x,y,{pose='idle',direction=1,time=0,scale=2
   if(pose==='phone'){R(ctx,c.skin,6,-13,4,3);R(ctx,'#282d48',7,-18,5,8);R(ctx,'#9ed7d6',8,-17,3,5);}
   if(pose==='pack'){R(ctx,'#3b4057',7,-17,9,14);R(ctx,'#757395',8,-16,7,9);R(ctx,'#d9bd81',11,-12,2,3);}
   if(pose==='wave'){R(ctx,c.shirt,-13,-23,5,10);R(ctx,c.skin,-14,-27+Math.round(Math.sin(time/140)*2),4,5);}
-  if(pose==='tablet'){
-    R(ctx,'#292e44',4,-17,12,9);R(ctx,'#9acaca',5,-16,10,7);
-    R(ctx,'#635583',9,-15,3,4);R(ctx,'#f4c59d',9,-15,3,2);
+  if(pose==='tablet'||pose==='seated-tablet'){
+    R(ctx,'#292e44',4,-17+bodyOffset,12,9);R(ctx,'#9acaca',5,-16+bodyOffset,10,7);
+    R(ctx,'#635583',9,-15+bodyOffset,3,4);R(ctx,'#f4c59d',9,-15+bodyOffset,3,2);
   }
   if(pose==='notice'){R(ctx,'#f1c68a',-1,-45,3,7);R(ctx,'#f1c68a',-1,-36,3,3);}
+  if(pose==='question')label(ctx,'?',0,-36,13,'#f1c68a','center');
+  if(pose==='shrug'){
+    R(ctx,c.shirt,-13,-19,4,5);R(ctx,c.shirt,9,-19,4,5);
+    R(ctx,c.skin,-14,-21,4,3);R(ctx,c.skin,10,-21,4,3);
+  }
   ctx.restore();
 }
 export function drawPortrait(canvas,id,emotion) {
@@ -71,11 +76,12 @@ export class World {
   }
   setLocation(id,actors={}) {
     if(!locations[id])throw new Error(`Неизвестная локация: ${id}`);
-    this.location=id;this.actors=structuredClone(actors);this.camera={...locations[id].camera};this.idlePan=id==='city';
+    this.location=id;this.actors=structuredClone(actors);this.camera={...locations[id].camera};this.idlePan=id==='city';this.scenery=null;
     this.canvas.setAttribute('aria-label',locations[id].name);
   }
   actor(id) { if(!this.actors[id])throw new Error(`Персонаж ${id} отсутствует в ${this.location}`); return this.actors[id]; }
   setPose(id,pose) {this.actor(id).pose=pose;}
+  setScenery(id) {this.scenery=id;this.sceneryStarted=this.time;}
   async move(id,path,duration,signal) {
     const actor=this.actor(id);const points=[[actor.x,actor.y],...path];
     const distances=points.slice(1).map((p,i)=>Math.hypot(p[0]-points[i][0],p[1]-points[i][1]));
@@ -110,6 +116,9 @@ export class World {
       this.drawCentre(this.location==='media');
       this.drawActors();
     }
+    if(this.location==='volunteer'){this.drawVolunteer();this.drawActors();}
+    if(this.location==='art'){this.drawArt();this.drawActors();}
+    if(this.location==='tech'){this.drawTech();this.drawActors();}
     if(this.location==='city'||this.location==='street')this.drawActors();
     ctx.restore();
   }
@@ -207,6 +216,124 @@ export class World {
     R(c,'#363c55',679,313,4,26);R(c,'#363c55',671,335,20,4);
   }
   desk(x,y) {const c=this.ctx;R(c,'#2b32413a',x+8,y+26,120,33);R(c,'#615165',x+7,y+21,7,33);R(c,'#615165',x+103,y+21,7,33);R(c,'#a77e68',x,y,120,38);R(c,'#d5b28b',x,y,120,29);R(c,'#e2c29b',x,y,120,4);R(c,'#f1e6d0',x+13,y+9,29,17);R(c,'#84999c',x+16,y+12,23,2);R(c,'#c4a5ad',x+71,y+8,29,19);R(c,'#80677d',x+71,y+8,4,19);}
+  room(wall,floor,width=896) {
+    const c=this.ctx;
+    R(c,'#21273c',-420,-420,width+870,1360);
+    this.floor(32,172,width,442,floor);
+    R(c,wall,32,25,width,147);
+    R(c,'#ffffff24',32,25,width,8);
+    R(c,'#26273966',32,161,width,13);
+    R(c,'#ffffff0f',32,177,width,9);
+  }
+  box(x,y,w,h,taped=false) {
+    const c=this.ctx;
+    R(c,'#503e4688',x+4,y+8,w+2,h);
+    R(c,'#9f7359',x,y,w,h);
+    R(c,'#c39770',x,y,w,h-6);
+    R(c,'#dfb787',x,y,w,5);
+    R(c,taped?'#edd1a1':'#b17f5c',x+w*.45,y,w*.12,h*.58);
+    if(taped)R(c,'#eaddc3',x+7,y+h-13,14,8);
+  }
+  drawVolunteer() {
+    const c=this.ctx;
+    this.room('#75656b','#777576');
+    label(c,'ВОЛОНТЁРСКИЙ ШТАБ',392,67,21,'#f3dfc6','center');
+    for(let i=0;i<3;i++){
+      const x=255+i*72;
+      R(c,'#554557',x,84,62,65);R(c,'#e8d2b6',x+3,87,56,59);
+      R(c,['#99b6a8','#c3a6aa','#9ca9bc'][i],x+8,92,46,40);
+      const fur=['#a37658','#637489','#ad8783'][i];
+      R(c,fur,x+17,101,10,i===0?22:10);R(c,fur,x+37,101,9,i===0?22:10);
+      R(c,fur,x+23,106,17,19);R(c,'#2f2936',x+26,111,2,3);R(c,'#2f2936',x+34,111,2,3);
+      R(c,'#ead2be',x+28,116,8,6);R(c,'#423345',x+30,116,4,2);
+      R(c,'#a7847b',x+12,137,37,2);
+    }
+    for(const x of [70,650]){
+      R(c,'#454257',x,73,171,135);R(c,'#565360',x+7,79,157,127);
+      for(const y of [121,163,205])R(c,'#333349',x,y,171,7);
+      this.box(x+13,92,45,28,true);this.box(x+106,132,49,30);
+      for(const offset of [21,54]) {
+        R(c,'#b6a588',x+offset,173,27,28);R(c,'#cbb89b',x+offset+2,170,23,5);
+        R(c,'#7f8f89',x+offset+6,183,14,9);
+      }
+    }
+    label(c,'СКЛАД',735,61,16,'#f3dfc6','center');
+    R(c,'#37364b',859,77,53,119);R(c,'#5b5267',864,82,43,111);R(c,'#dcaf83',870,138,5,7);
+    this.desk(468,151);
+    this.box(510,143,45,24);
+    this.box(701,243,55,44,this.scenery==='dispatch-ready');this.box(756,225,53,39,true);
+    if(this.scenery==='dispatch-ready')this.box(662,247,39,33,true);
+    this.plant(93,263);
+  }
+  drawArt() {
+    const c=this.ctx;
+    this.room('#626079','#817988');
+    label(c,'ТВОРЧЕСКАЯ МАСТЕРСКАЯ',480,65,20,'#f1e1f4','center');
+    for(const [i,x] of [275,379,493].entries()){
+      R(c,'#484359',x,80,89,70);
+      R(c,'#c2b5c0',x+4,84,81,62);
+      R(c,'#9f939f',x+12,94,15,15);R(c,'#9f939f',x+29,102,11,14);R(c,'#a99ba9',x+12,123,65,3);
+      label(c,['ЭСКИЗ','АФИША','ФОТОЗОНА'][i],x+45,139,9,'#51445e','center');
+      if(this.scenery==='festival-ready'){
+        const progress=(this.time-this.sceneryStarted-i*170)/400;
+        c.save();
+        c.globalAlpha=this.reducedMotion?1:Math.max(0,Math.min(1,progress));
+        R(c,['#dfb088','#9dbbb2','#c9a8d8'][i],x+4,84,81,62);
+        R(c,'#f3e4c7',x+12,94,15,15);R(c,'#635175',x+29,102,11,14);R(c,'#f7e5ce',x+12,123,65,3);
+        label(c,['ТВОРЧЕСТВО','ФЕСТИВАЛЬ','ВМЕСТЕ'][i],x+45,139,9,'#51445e','center');
+        c.restore();
+      }
+    }
+    for(const [i,x] of [96,194].entries()){
+      R(c,'#514558',x+8,154,6,73);R(c,'#514558',x+57,154,6,73);
+      R(c,'#bc977c',x+2,159,71,5);
+      R(c,'#e6d6d3',x,103,70,55);
+      R(c,'#a689b3',x+11,119,16,16);R(c,'#87aca6',x+23,123,16,15);
+      if(i)R(c,'#e4ae8f',x+36,115,12,24);
+    }
+    this.desk(518,181);this.desk(697,185);
+    this.monitor(714,146,'design');
+    for(const [i,color] of ['#a38fcc','#efa387','#87b7ad','#d7bd79'].entries()){
+      R(c,'#5b4f62',561+i*10,188,8,15);
+      R(c,color,562+i*10,184,6,9);
+    }
+    R(c,'#34374e',855,86,52,118);R(c,'#515270',861,92,40,112);
+    this.plant(821,249);
+  }
+  monitor(x,y,kind) {
+    const c=this.ctx;
+    R(c,'#32334a',x+24,y+35,8,7);R(c,'#32334a',x+14,y+41,29,4);
+    R(c,'#25273b',x,y,58,37);R(c,kind==='error'?'#763550':'#43637a',x+4,y+4,50,29);
+    if(kind==='error'){
+      label(c,'404',x+29,y+25,18,'#ffb7c1','center');return;
+    }
+    R(c,'#98bac1',x+8,y+8,42,3);R(c,'#c59bbd',x+9,y+26,23,3);
+    R(c,kind==='design'?'#baa1d2':'#a2cfb0',x+34,y+14,12,13);R(c,'#e1b482',x+31,y+19,8,7);
+  }
+  drawTech() {
+    const c=this.ctx;
+    this.room('#515e76','#686d82',1260);
+    label(c,'ТЕХНОЛОГИЧЕСКАЯ МАСТЕРСКАЯ',476,70,22,'#dce3f3','center');
+    for(const x of [110,511,675]){
+      this.desk(x,137);
+      this.monitor(x+9,98,x===511&&this.scenery==='system-error'?'error':'prototype');
+      R(c,'#292e43',x+79,148,26,13);R(c,'#7096a3',x+82,150,20,8);
+    }
+    this.desk(253,165);
+    R(c,'#343853',271,96,76,77);R(c,'#7489a3',278,102,62,63);
+    R(c,'#33374f',284,109,50,47);R(c,'#acc1d3',287,118,44,3);
+    R(c,'#af91d0',303,138,14,13);R(c,'#535275',292,153,34,4);
+    label(c,'3D',309,96,11,'#dce3f3','center');
+    R(c,'#3a4058',869,84,55,139);R(c,'#65728b',876,91,41,132);
+    R(c,'#475068',929,176,17,21);
+    label(c,'ЗОНА ОТДЫХА',1100,114,15,'#dce3f3','center');
+    R(c,'#495268',991,206,243,107);R(c,'#59627c',998,214,230,91);
+    R(c,'#3c344f',993,182,166,70);R(c,'#766a92',1001,185,150,36);
+    R(c,'#9683ad',998,218,155,26);R(c,'#534968',991,208,13,40);R(c,'#534968',1150,208,13,40);
+    R(c,'#63587d',1049,218,2,24);R(c,'#63587d',1098,218,2,24);
+    R(c,'#323448',1105,228,23,10);R(c,'#53708d',1107,229,18,7);
+    this.plant(1192,235);
+  }
   drawClassroom() {
     const c=this.ctx;R(c,'#20273b',-400,-400,1760,1300);
     this.floor(60,112,840,428,'#898592');R(c,'#aaa6b2',60,25,840,87);R(c,'#c0b9c2',60,25,840,9);R(c,'#55586f',60,105,840,9);R(c,'#222b3c33',60,114,840,13);
