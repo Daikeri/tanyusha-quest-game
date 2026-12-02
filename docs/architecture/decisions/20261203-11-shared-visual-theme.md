@@ -2,7 +2,7 @@
 
 Decision ID: 20261203-11
 Date: 2026-12-03
-Status: Accepted
+Status: Superseded by [20261203-12](20261203-12-restore-dark-theme.md)
 
 ## Context
 

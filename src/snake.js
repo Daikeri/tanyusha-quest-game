@@ -42,7 +42,7 @@ export function mountSnake(root, {storageKey, canEdit = () => true} = {}) {
   function render() {
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
-        paint((x+y)%2 ? '#d9e3bc' : '#e5e9c8', x*tileSize, y*tileSize, tileSize, tileSize);
+        paint((x+y)%2 ? '#263632' : '#2b3d38', x*tileSize, y*tileSize, tileSize, tileSize);
       }
     }
     for (const [x,y] of boxes) {
@@ -72,8 +72,7 @@ export function mountSnake(root, {storageKey, canEdit = () => true} = {}) {
       }
     }
     body.forEach(([x,y],index) => {
-      paint('#436849',x*tileSize+1,y*tileSize+1,22,22);
-      paint(index ? '#7a9867' : '#a5b977',x*tileSize+3,y*tileSize+3,18,18);
+      paint(index ? '#69a48e' : '#a8e0b4',x*tileSize+1,y*tileSize+1,22,22);
       if (!index) {
         paint('#263632',x*tileSize+7,y*tileSize+8,3,3);
         paint('#263632',x*tileSize+14,y*tileSize+8,3,3);
