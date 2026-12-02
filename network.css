@@ -18,7 +18,7 @@
 #room-status{margin:6px 0 0;max-width:26ch}
 @container(max-width:700px){#copy-room{font-size:.7rem;padding:6px 8px}}
 @media(max-width:550px) and (orientation:portrait){
-  .start-screen:has(#room-info:not([hidden])) h1{font-size:9cqw;margin:8% 0 4%}
+  .start-screen:has(#room-info:not([hidden])) h1{font-size:6.9cqw;margin:8% 0 4%}
   .start-screen:has(#room-info:not([hidden])) .intro{font-size:.8rem;margin-bottom:4%}
   .start-screen:has(#room-info:not([hidden])) .start-footnote{margin-top:8px}
   #room-info{width:clamp(112px,36cqw,170px)}
