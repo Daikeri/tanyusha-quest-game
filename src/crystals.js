@@ -4,7 +4,7 @@ const width = 368;
 const floor = 184;
 const ledges = [[76, 132, 59], [170, 124, 63], [265, 135, 59], [0, floor, width]];
 const crystals = [[47, 164], [106, 111], [203, 103], [291, 114], [342, 164]];
-export const crystalColors = ['#8ddfec', '#b7a0f3', '#ffd082', '#9ad8af', '#f2a9c8'];
+export const crystalColors = ['#6b9eb6', '#9d78ac', '#da9c48', '#72945e', '#d48572'];
 const controls = {ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', Space: 'jump'};
 
 export function mountCrystals(root, {storageKey, canEdit = () => true, onComplete = () => {}} = {}) {
@@ -33,21 +33,32 @@ export function mountCrystals(root, {storageKey, canEdit = () => true, onComplet
     ctx.fillRect(Math.round(x), Math.round(y), w, h);
   }
   function paint() {
-    rect('#252b49', 0, 0, width, 208);
-    for (let i = 0; i < 9; i++) rect('#b7aed34d', 14 + i * 42, 19 + (i * 13) % 39, 2, 2);
-    rect('#e3c19d', 285, 28, 17, 17);
+    rect('#c9dfde', 0, 0, width, 208);
+    rect('#eae4c8', 0, 72, width, 112);
+    rect('#fff0c9', 282, 29, 23, 16);
+    rect('#fff0c9', 285, 26, 17, 22);
+    for (const [cx, cy] of [[24,44], [126,54], [210,34], [325,59]]) {
+      rect('#fff3dd', cx, cy + 4, 38, 7);
+      rect('#fff3dd', cx + 7, cy, 17, 5);
+    }
     for (let i = 0; i < 12; i++) {
       const x = i * 33;
       const y = 92 + (i * 17) % 55;
-      rect('#3b3d58', x, y, 26, floor - y);
-      for (let j = y + 9; j < floor - 7; j += 13) rect('#807681', x + 7, j, 4, 5);
+      rect(i % 2 ? '#ddb48e' : '#cda78e', x, y, 26, floor - y);
+      rect('#f1d2ac', x - 1, y - 2, 28, 4);
+      for (let j = y + 9; j < floor - 7; j += 13) {
+        rect('#f3dfb9', x + 6, j, 5, 6);
+        rect('#b0c3bc', x + 16, j, 5, 6);
+      }
     }
     for (const [x, y, w] of ledges) {
-      rect('#6d5264', x, y, w, y === floor ? 24 : 9);
-      rect('#bb957b', x, y, w, 3);
+      rect('#9c7557', x, y, w, y === floor ? 24 : 9);
+      rect('#78976a', x, y, w, 3);
     }
     for (const [index, [x, y]] of crystals.entries()) {
       if (collected.has(index)) continue;
+      rect('#6f5747', x - 5, y - 9, 10, 17);
+      rect('#6f5747', x - 8, y - 5, 16, 9);
       rect(crystalColors[index], x - 4, y - 8, 8, 15);
       rect(crystalColors[index], x - 7, y - 4, 14, 7);
       rect('#fff4d3', x - 4, y - 6, 3, 8);

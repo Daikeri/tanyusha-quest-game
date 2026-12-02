@@ -244,8 +244,7 @@ with sync_playwright() as p:
     page.locator('#vote-next').click()
     advance_to(page, '#dialogue')
     assert page.locator('#chapter-index').inner_text() == '10'
-    page.wait_for_timeout(170)
-    assert 'сам вернётся' in page.locator('#dialogue-text').inner_text()
+    expect(page.locator('#dialogue-text')).to_contain_text('сам вернётся')
     advance_to(page, '.mission-editor')
     page.locator('#station-task-next').click(timeout=8000)
     advance_to(page, '.crystal-editor')

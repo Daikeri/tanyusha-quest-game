@@ -25,7 +25,7 @@ export class GameUI {
   }
   dialogue(command,signal){
     checkAbort(signal);
-    const c=characters[command.actor];$('dialogue').hidden=false;$('speaker').textContent=c.name;$('speaker').style.color=c.accent;
+    const c=characters[command.actor];$('dialogue').hidden=false;$('speaker').textContent=c.name;$('dialogue').style.setProperty('--speaker-color',c.accent);
     $('thought-label').hidden=!command.thought;$('dialogue-text').textContent='';$('advance-label').textContent='Раскрыть';drawPortrait($('portrait'),command.actor,command.emotion);
     return new Promise((resolve,reject)=>{
       const typing=new AbortController();let complete=false;

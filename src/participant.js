@@ -3,6 +3,7 @@ import {validRoom} from './poll.js';
 import {activities, activityTime} from './activities.js';
 
 const $ = id => document.getElementById(id);
+const journal = document.querySelector('.participant-card');
 const room = new URL(location.href).searchParams.get('room');
 let session, pollId, state, ownVote, pending = false, closed = false, failed = false;
 let offState, offVote, offMeta, offActive, timer;
@@ -65,10 +66,12 @@ function renderQuest() {
     editor.setEditable(false);
     section.hidden = true;
     $('participant-quest').hidden = !quest?.total;
+    journal.dataset.view = 'complete';
     setText('participant-title', details.completeTitle);
     setText('participant-status', details.completeMessage);
     return true;
   }
+  delete journal.dataset.view;
   editor?.setEditable(activity.status === 'open' && !expired && session.connected);
   setText('participant-title', details.title);
   setText('participant-task-timer', activity.status === 'paused' ? 'Пауза' : activityTime(remaining));
@@ -80,12 +83,19 @@ function renderQuest() {
 }
 
 function render() {
+  $('connection-status').dataset.connected = String(Boolean(session?.connected));
   setText('connection-status', session?.connected ? 'Вы подключены к игре' : 'Нет связи. Подключаемся снова…');
   if (failed) return;
   const inTask = renderQuest();
   $('participant-poll').hidden = closed || inTask || !state || state.status === 'cancelled';
-  if (closed) { setText('participant-title', 'Игра завершена'); setText('participant-status', 'Спасибо за участие! Для новой игры отсканируйте новый QR.'); return; }
+  if (closed) {
+    journal.dataset.view = 'finished';
+    setText('participant-title', 'Игра завершена');
+    setText('participant-status', 'Спасибо за участие! Для новой игры отсканируйте новый QR.');
+    return;
+  }
   if (inTask) return;
+  delete journal.dataset.view;
   if ($('participant-poll').hidden) {
     setText('participant-title', 'Вы в игре'); setText('participant-status', 'Ждите продолжения на общем экране.'); return;
   }
@@ -107,6 +117,7 @@ function render() {
 }
 function showError(error) {
   failed = true;
+  delete journal.dataset.view;
   editor?.setEditable(false);
   $('participant-status').textContent = networkMessage(error);
   $('participant-poll').hidden = true; $('join-retry').hidden = false;
