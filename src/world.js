@@ -559,8 +559,15 @@ export class World {
       objects.push({y:y-12,draw:()=>{R(c,'#55576d',x+40,y-15,43,20);R(c,'#666880',x+43,y-20,37,13);}});
       objects.push({y:y+19,draw:()=>this.desk(x,y)});
     }
-    for(const [id,a] of Object.entries(this.actors))objects.push({y:a.y,draw:()=>drawCharacter(c,id,a.x,a.y,{...a,time:this.time})});
+    for(const [id,a] of Object.entries(this.actors)){
+      if(a.x>=900)continue;
+      objects.push({y:a.y,draw:()=>drawCharacter(c,id,a.x,a.y,{...a,time:this.time})});
+    }
+    // The right door jamb occludes the leading edge of each departing sprite.
+    c.save();
+    c.beginPath();c.rect(60,25,894-60,515);c.clip();
     objects.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
+    c.restore();
     R(c,'#21283b',40,25,20,515);R(c,'#21283b',900,25,20,515);
   }
   drawBedroom() {

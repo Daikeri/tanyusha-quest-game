@@ -1,5 +1,6 @@
 import {GameClock,LocalVoting,SceneRunner,validateScenes} from '../src/engine.js';
 import {scenes} from '../src/scenes.js';
+import {World} from '../src/world.js';
 import {resources} from '../src/resources.js';
 import {mountSnake} from '../src/snake.js';
 import {resourceResult} from '../src/activities.js';
@@ -144,6 +145,32 @@ test('Змейка обнуляет сбор при столкновении, о
     assert(game.complete&&!step);
     game.destroy();
   } finally {window.setInterval=setInterval;window.clearInterval=clearInterval;}
+});
+
+test('Сцена 01: студенты уходят за косяк и возвращаются при перезапуске',async()=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=960;canvas.height=540;
+  canvas.getContext('2d',{willReadFrequently:true});
+  const clock=new GameClock(),world=new World(canvas,clock);
+  const commands=scenes.scene01.commands;
+  const {id,actors}=commands[0],moves=commands.find(c=>c.type==='parallel').commands;
+  const frame=(x,w)=>{
+    world.drawClassroom();
+    return world.ctx.getImageData(x,25,w,320).data;
+  };
+  world.setLocation(id,{nikita:actors.nikita,sonya:actors.sonya});
+  const emptyExit=frame(840,120),outside=frame(894,66);
+  for(let run=0;run<2;run++){
+    world.setLocation(id,actors);
+    for(const m of moves)assert(world.actor(m.actor).x===actors[m.actor].x);
+    const done=Promise.all(moves.map(m=>world.move(m.actor,m.path,m.duration)));
+    clock.tick(2100);
+    assert(frame(840,120).some((v,i)=>v!==emptyExit[i]));
+    assert(frame(894,66).every((v,i)=>v===outside[i]));
+    clock.tick(700);
+    await done;
+    assert(frame(840,120).every((v,i)=>v===emptyExit[i]));
+  }
 });
 
 let failures=0;
