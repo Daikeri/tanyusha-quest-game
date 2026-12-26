@@ -13,3 +13,4 @@
 | 2026-12-03 01:33 | [20261203_0133__restore-dark-theme](20261203_0133__restore-dark-theme/snapshot.md) | Возврат тёмной темы и ночного города с сохранением нового названия |
 | 2026-12-22 21:09 | [20261222_2109__normalize-brand-spelling](20261222_2109__normalize-brand-spelling/snapshot.md) | Исправление написания бренда «Ямолод» в интерфейсе, на вывесках и в документации |
 | 2026-12-22 22:25 | [20261222_2225__fix-classroom-exit](20261222_2225__fix-classroom-exit/snapshot.md) | №002. Скрытие студентов при выходе из аудитории |
+| 2026-12-26 20:43 | [20261226_2043__repair-local-python](20261226_2043__repair-local-python/snapshot.md) | Настройка Python и Playwright после переноса на D |
